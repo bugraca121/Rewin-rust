@@ -1,0 +1,19 @@
+[package]
+license = "0BSD"
+name = "rewin-social"
+version = "0.5.0"
+edition = "2024"
+
+[[bin]]
+name = "Rewin-Ag"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+rand = "0.8"
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tiny_http = "0.12"
