@@ -1,0 +1,10 @@
+{
+  "name": "rewin-postgres-tests",
+  "private": true,
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  }
+}
