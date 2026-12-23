@@ -1,0 +1,48 @@
+Rewin 0.9.0   |   Windows 11 x64
+
+1. Rewin.exe dosyasını çalıştır. Topluluk bölümünde kullanıcı adını ve parolanı gir.
+   İlk kez kullanıyorsan Hesap aç, mevcut hesabın varsa Giriş yap düğmesine bas.
+   Kullanıcı adın sabittir. Parola sıfırlama yoktur, parolanı kaybetme.
+2. H.264 NVENC destekli NVIDIA ekran kartı gerekir. Kurulum FFmpeg’i indirip doğrular.
+   Taşınabilir sürümde ffmpeg.exe dosyasını Rewin.exe ile aynı klasöre koy.
+   İlk açılışta masaüstü ve sistem sesi için 30 saniyelik tampon çalışır. Mikrofon kapalıdır.
+3. Varsayılan klip tuşu F8. Ctrl + F10 tam kaydı başlatır veya durdurur.
+   Masaüstü açıksa ekranındaki diğer pencereler ve seçilen sesler kayda girebilir.
+4. Doğrudan yükleme beta döneminde yalnızca Google test kullanıcılarına açık.
+   Diğer kullanıcılar 7. adımdaki yöntemi kullanabilir.
+   Topluluk → Profilim → YouTube bağla ile tarayıcıda Google izni ver.
+   İlk bağlantıyı klip paylaşım ekranında da yapabilirsin.
+   Rewin ayarları otomatik alır. Tarayıcıda YouTube kanalının bağlı olduğu
+   Google hesabını seçip yükleme izni ver. Bağlanmak video yüklemez.
+   Google izin kodu ve oturum yenileme isteği Rewin’in Supabase işlevinden
+   geçer. İşlev bunları saklamaz. Videon doğrudan YouTube’a yüklenir.
+   Doğrudan yükleme henüz etkin değilse 7. adımdaki yöntemi kullan.
+5. Kütüphanem → klip → Paylaş ile başlığı kontrol et. Liste dışı ve Rewin’de de
+   paylaş seçiliyken Yükle ve paylaş düğmesine bas. Orijinal MP4 YouTube’a gider.
+   İşleme ve HD görüntünün hazır olması zaman alabilir. Bağlantıyı alan herkes
+   videoyu izleyebilir. Rewin’de tüm üyeler bağlantıyı ve eleme zamanlarını görür.
+   Rewin’de de paylaş seçimini kapatırsan video yalnızca YouTube’a yüklenir.
+   Gizli videolar Rewin’de paylaşılmaz.
+6. Doğrudan yükleme bitene kadar bu sayfada kal. Küçültmek veya gizlemek
+   aktarımı durdurur. Tekrar denemek için aynı klibi aynı başlık, açıklama ve
+   görünürlükle paylaş. YouTube oturumu geçerliyse kaldığı yerden devam eder.
+   Bağlantıyı kesmek için Topluluk → Profilim → Bağlantıyı kes seçeneğini kullan.
+   İzin bu Windows kullanıcısı ve Rewin hesabına özel olarak saklanır.
+7. Elle yüklemek için Bağlantı yapıştır → YouTube Studio ile tarayıcıyı aç.
+   Dosyayı göster ile seçilen MP4’ü Studio’ya sürükle. Yerleştirmeye izin ver.
+   Liste dışı veya Herkese açık seç. YouTube bağlantısını Rewin’e yapıştır.
+   Daha önce yüklediğin bir videoyu Topluluk → Keşfet → + YouTube linki ile
+   de ekleyebilirsin. Bu yöntem yerel eleme işaretlerini eklemez.
+8. Özel içerik ve paylaşma iznin olmayan videoları paylaşma. Rewin’den kaldırmak
+   YouTube’daki videoyu silmez. Oynatıcı için Microsoft Edge WebView2 gerekir.
+   YouTube Hizmet Şartları https://www.youtube.com/t/terms
+   Google Gizlilik Politikası https://policies.google.com/privacy
+9. Küçültünce Rewin oynatıcısı ve Topluluk kapanır. Klip kaydı devam eder.
+   Tarayıcıda elle başlattığın yükleme Rewin’den bağımsızdır. Tamamen kapatmak
+   için sistem tepsisi menüsünden Rewin’den çık seçeneğini kullan.
+
+Menü ve kütüphane
+Sol üstteki ok menüyü daraltır. Üst çubukta çözünürlük, FPS ve bit hızını değiştirebilirsin.
+Kütüphanede dosya adına göre ara, oyun seç veya videoları boyuta ve süreye göre sırala.
+Fare tekerleğiyle kaydır. Karttaki üç noktadan Paylaş veya Klasörde göster seçeneğini kullan.
+Toplulukta profil ve çıkış seçenekleri sağ üstteki hesap düğmesindedir.
