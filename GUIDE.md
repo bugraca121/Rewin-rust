@@ -117,7 +117,7 @@ Built-in recognition covers **47 games** (including CS2, Valorant, Fortnite, Lea
 
 ## Online Community & YouTube Sharing
 
-Open **Community** (*Topluluk*) in Rewin. Register with a `3–22` character username (`a–z`, `A–Z`, `0–9`, `_`) and a password of at least `10` characters. Sign in on another PC with the same credentials.
+Open **Community** (*Topluluk*) in Rewin. Register with a `3–22` character username (lowercase `a–z`, `0–9`, `_`) and a password of at least `10` characters (max `72` UTF-8 bytes). Sign in on another PC with the same credentials.
 
 > **Important:** Usernames cannot be changed and email-based password recovery is not available in this beta. Store your password in a password manager.
 

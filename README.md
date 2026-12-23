@@ -26,9 +26,11 @@
   &nbsp;·&nbsp;
   <a href="#build-from-source">Build from Source</a>
   &nbsp;·&nbsp;
-  <a href="#self-hosting-the-optional-community-server">Self-Hosting</a>
+  <a href="PRIVACY.md">Privacy</a>
   &nbsp;·&nbsp;
-  <a href="#privacy--beta-notes">Privacy</a>
+  <a href="SECURITY.md">Security</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
   &nbsp;·&nbsp;
   <a href="KILAVUZ.md">Türkçe Kılavuz</a>
 </p>
@@ -177,7 +179,7 @@ Source builds run in **local-only mode** out of the box—the official beta back
 - **Local files:** Settings, temporary ring chunks, and error logs live in `%LOCALAPPDATA%\Rewin\` (`settings.json`, `last-error.txt`). Saved clips default to `Videos\Rewin\`, with kill markers in `.rewin\`.
 - **Direct YouTube upload status:** During beta, direct OAuth uploads are restricted to **Google test users**. Everyone else can upload via **YouTube Studio** and paste the link into Rewin.
 - **Token handling:** When linking Google, only the `youtube.upload` scope is requested. OAuth code exchange and refreshes pass through the Supabase Edge Function without being stored in the database; refresh tokens are encrypted locally via **Windows DPAPI**.
-- **Account recovery:** Usernames are permanent (`3–22` chars) and password reset is not yet implemented.
+- **Account recovery:** Usernames are permanent (`3–22` chars: lowercase `a–z`, `0–9`, `_`) and password reset is not yet implemented. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 - **Integrity:** Release `v0.9.0-beta` is unsigned. Verify the installer against `SHA256SUMS.txt` in the release assets:
   ```text
   a93167e61816dea32de4479bc93b57df1b59ca5a82c21b978512747e47d82bcd  Rewin-0.9.0-Windows-x64-Setup.exe
@@ -188,11 +190,13 @@ Source builds run in **local-only mode** out of the box—the official beta back
 
 | Path | Description |
 | --- | --- |
-| [`src/`](src/) | Main Win32/GDI desktop app (`app.rs`, `capture.rs`, `audio.rs`, `denoise.rs`, `games.rs`, `cs2.rs`, `markers.rs`, `library.rs`, `player.rs`, `draw.rs`, `ui.rs`, `social.rs`, `cloud.rs`, `upload.rs`, `youtube.rs`) |
-| [`community/`](community/) | Shared data models (`rewin-social`) and legacy local test server |
-| [`cloud/`](cloud/) | Supabase SQL schema (`rewin.sql`), Edge Functions (`register.ts`, `youtube.ts`), and automated tests |
-| [`release/`](release/) | Inno Setup script (`Rewin.iss`), build script (`build.ps1`), and third-party license/release notes |
-| [`tests/`](tests/) | Integration tests |
+| [`src/`](src/README.md) | Main Win32/GDI desktop app (`app.rs`, `capture.rs`, `audio.rs`, `denoise.rs`, `games.rs`, `cs2.rs`, `markers.rs`, `library.rs`, `player.rs`, `draw.rs`, `ui.rs`, `social.rs`, `cloud.rs`, `upload.rs`, `youtube.rs`) |
+| [`community/`](community/README.md) | Shared data models (`rewin-social`) and legacy local test server |
+| [`cloud/`](cloud/README.md) | Supabase SQL schema (`rewin.sql`), Edge Functions (`register.ts`, `youtube.ts`), and automated tests |
+| [`release/`](release/README.md) | Inno Setup script (`Rewin.iss`), build script (`build.ps1`), and third-party license/release notes |
+| [`tests/`](tests/README.md) | Integration tests |
+| [`GUIDE.md`](GUIDE.md) · [`KILAVUZ.md`](KILAVUZ.md) | Full user & developer guide (English & Turkish) |
+| [`PRIVACY.md`](PRIVACY.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | Privacy policy, security model, and release history |
 
 ## Contributing
 
