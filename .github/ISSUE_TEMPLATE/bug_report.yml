@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a capture, audio, UI, or community issue in Rewin
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please make sure not to attach personal recordings, tokens, or `settings.json` secrets.
+
+  - type: input
+    id: version
+    attributes:
+      label: Rewin Version
+      placeholder: e.g., v0.9.0-beta (installer or source commit)
+    validations:
+      required: true
+
+  - type: textarea
+    id: system
+    attributes:
+      label: System Specs
+      description: Capture depends on Windows, NVIDIA driver, and FFmpeg versions.
+      value: |
+        - Windows version/build:
+        - GPU model:
+        - NVIDIA driver version:
+        - FFmpeg version (bundled / custom / WinGet):
+        - Capture settings (Resolution / FPS / Bitrate / Desktop ON or OFF):
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Rewin
+        2. Enable ...
+        3. Press F8
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error details (optional)
+      description: Paste relevant lines from `%LOCALAPPDATA%\Rewin\last-error.txt` (remove any personal paths/names first).
+      render: text
