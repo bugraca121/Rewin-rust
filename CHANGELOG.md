@@ -2,6 +2,22 @@
 
 All notable changes to **Rewin** are documented in this file.
 
+## [v0.9.2-beta] — 2026-12-24
+
+### Added
+- **Multi-language desktop UI (5 languages):**
+  - Added **English**, **German**, **Russian**, and **Japanese** alongside the default **Turkish** interface via a zero-dependency compile-time translation module (`src/i18n.rs`).
+  - Added a globe-icon language selector dropdown in **Clips & capture** (`Settings`) that switches the UI language immediately without restarting active capture or recordings.
+  - Added backward-compatible `lang` field (`#[serde(default)]`, defaults to `tr`) in `settings.json`.
+  - Automatically selects `Yu Gothic UI` for Japanese (Kanji/Kana) and `Segoe UI` for Latin/Turkish/German/Cyrillic text in Win32 GDI rendering.
+  - Added `i18n::tests::all_languages_translate_core_labels` and extended `draw::native_navigation` to smoke-render all five languages.
+
+### Known Notes
+- Saved MP4 filename tags (`Klip`, `Kayıt`, `Eleme`, `Oyun sonu`) remain unchanged to preserve library filtering and kill marker compatibility.
+- Secondary backend error messages, `player.rs` warnings, `social.rs` loading labels, and `youtube.rs` embedded player status strings remain in Turkish in this release; an existing low-VRAM banner updates on the next launch after changing language.
+- Visual text truncation/spacing across German, Russian, and Japanese has only been offscreen-rendered in unit tests and welcomes community feedback.
+- Installer remains unsigned; verify via `SHA256SUMS.txt`.
+
 ## [v0.9.1-beta] — 2026-12-24
 
 ### Added

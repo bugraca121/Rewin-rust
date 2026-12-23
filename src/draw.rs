@@ -80,6 +80,7 @@ pub enum Action {
     LowPresetMenu,
     EnableLowGpu,
     DismissLowGpuHint,
+    LangMenu,
     Source(usize),
     Gain(usize, i32),
     MicNoise(crate::denoise::Mode),
@@ -147,6 +148,7 @@ fn color(v: u32) -> u32 {
 struct Canvas {
     dc: HDC,
     dpi: i32,
+    lang: crate::i18n::Lang,
     hover: Option<Action>,
     hits: Vec<Hit>,
 }
@@ -157,16 +159,19 @@ const NAV: [(Page, &str, &str, i32); 5] = [
     (Page::Sound, "Ses kaynakları", "\u{e767}", 298),
     (Page::Games, "Oyunlar", "\u{e7fc}", 345),
 ];
-fn buffer_label(app: &App) -> &str {
+fn buffer_label(app: &App, lang: crate::i18n::Lang) -> &str {
     if app.cap.is_none() {
         app.title()
     } else if app.length() >= app.settings.seconds {
-        "Tampon hazır"
+        crate::i18n::t(lang, "Tampon hazır")
     } else {
-        "Tampon doluyor"
+        crate::i18n::t(lang, "Tampon doluyor")
     }
 }
 impl Canvas {
+    fn t<'a>(&self, key: &'a str) -> &'a str {
+        crate::i18n::t(self.lang, key)
+    }
     fn s(&self, n: i32) -> i32 {
         scale(n, self.dpi)
     }
@@ -218,7 +223,7 @@ impl Canvas {
         } else if weight < 0 {
             "Consolas"
         } else {
-            "Segoe UI"
+            self.lang.ui_font()
         };
         unsafe {
             let f = CreateFontW(
@@ -328,7 +333,7 @@ impl Canvas {
             }
             self.text(Area(left + 62, 12, 98, 50), "Rewin", 24, 700, INK, 0);
             for (y, label) in [(80, "İÇERİK"), (225, "AYARLAR"), (414, "HIZLI AYARLAR")] {
-                self.text(Area(left + 24, y, 158, 21), label, 11, 700, SUB, 0)
+                self.text(Area(left + 24, y, 158, 21), self.t(label), 11, 700, SUB, 0)
             }
         }
         let toggle = Area(if compact { mid - 19 } else { 157 }, 18, 38, 38);
@@ -368,7 +373,7 @@ impl Canvas {
                 col,
             );
             if !compact {
-                self.text(Area(left + 61, y, 132, 42), name, 15, 600, col, 0)
+                self.text(Area(left + 61, y, 132, 42), self.t(name), 15, 600, col, 0)
             }
         }
         let goal = app.settings.seconds;
@@ -388,7 +393,7 @@ impl Canvas {
             self.block(Area(mid - 4, 531, 8, 8), 4, status);
             self.text(
                 Area(mid - 29, 543, 58, 25),
-                &format!("{n} sn"),
+                &crate::i18n::sec_short(self.lang, n),
                 12,
                 500,
                 SUB,
@@ -397,7 +402,7 @@ impl Canvas {
         } else {
             self.text(
                 Area(left + 23, 444, 121, 32),
-                "Yakalama modu",
+                self.t("Yakalama modu"),
                 14,
                 600,
                 INK,
@@ -406,11 +411,11 @@ impl Canvas {
             self.switch(left + 145, 449, Desktop, app.settings.desktop);
             self.text(
                 Area(left + 23, 474, 172, 23),
-                if app.settings.desktop {
+                self.t(if app.settings.desktop {
                     "Oyun ve masaüstü"
                 } else {
                     "Yalnızca oyunlar"
-                },
+                }),
                 13,
                 400,
                 SUB,
@@ -420,7 +425,7 @@ impl Canvas {
             self.block(Area(left + 27, 526, 8, 8), 4, status);
             self.text(
                 Area(left + 43, 518, 144, 24),
-                buffer_label(app),
+                buffer_label(app, self.lang),
                 13,
                 600,
                 INK,
@@ -428,7 +433,7 @@ impl Canvas {
             );
             self.text(
                 Area(left + 27, 542, 155, 22),
-                &format!("{n}/{goal} sn"),
+                &crate::i18n::buffer_progress(self.lang, n, goal),
                 13,
                 500,
                 SUB,
@@ -466,21 +471,19 @@ impl Canvas {
                 c,
             );
             if !compact {
-                self.text(Area(left + 61, y, 133, 39), name, 14, 500, c, 0)
+                self.text(Area(left + 61, y, 133, 39), self.t(name), 14, 500, c, 0)
             }
         }
         self.block(Area(210, 69, 846, 1), 0, EDGE);
         let s = &app.settings;
         let quality_label = match s.profile {
             crate::app::Profile::Standard => {
-                let height = if s.height == 0 {
-                    "Doğal".into()
-                } else {
-                    format!("{}p", s.height)
-                };
+                let height = crate::i18n::resolution_label(self.lang, s.height, false);
                 format!("{}   /   {} FPS   /   {} Mbps", height, s.fps, s.rate)
             }
-            crate::app::Profile::LowGpu => format!("Düşük GPU   /   {}", s.low_preset.short()),
+            crate::app::Profile::LowGpu => {
+                format!("{}   /   {}", self.t("Düşük GPU"), s.low_preset.short())
+            }
         };
         self.choice(Area(240, 15, 277, 39), Quality, &quality_label);
         let rec = app.elapsed();
@@ -498,8 +501,8 @@ impl Canvas {
             RED,
         );
         let label = rec
-            .map(|s| format!("Bitir {}:{:02}", s / 60, s % 60))
-            .unwrap_or_else(|| "Tam kayıt".into());
+            .map(|s| crate::i18n::stop_record(self.lang, s))
+            .unwrap_or_else(|| self.t("Tam kayıt").into());
         self.text(Area(564, 15, 82, 39), &label, 14, 600, INK, 0);
         self.block(Area(647, 23, 69, 23), 5, EDGE);
         self.text(
@@ -513,12 +516,28 @@ impl Canvas {
         let clip = Area(734, 15, 204, 39);
         let hot = self.hit(clip, Clip);
         self.block(clip, 8, if hot { 0xffb06b } else { ACCENT });
+        let clip_text = self.t("Klip al");
         let badge = (p.shortcut.chars().count() as i32 * 7 + 17).clamp(34, 119);
-        let start = 734 + (204 - badge - 62) / 2;
-        self.text(Area(start, 15, 53, 39), "Klip al", 14, 700, DARK, DT_CENTER);
-        self.block(Area(start + 62, 23, badge, 23), 5, 0xffbd84);
+        let char_px = if self.lang == crate::i18n::Lang::Ja {
+            14
+        } else {
+            8
+        };
+        let text_w =
+            (clip_text.chars().count() as i32 * char_px + 10).clamp(53, (204 - badge - 20).max(53));
+        let gap = 8;
+        let start = 734 + (204 - badge - text_w - gap) / 2;
         self.text(
-            Area(start + 62, 23, badge, 23),
+            Area(start, 15, text_w, 39),
+            clip_text,
+            14,
+            700,
+            DARK,
+            DT_CENTER,
+        );
+        self.block(Area(start + text_w + gap, 23, badge, 23), 5, 0xffbd84);
+        self.text(
+            Area(start + text_w + gap, 23, badge, 23),
             &p.shortcut,
             12,
             700,
@@ -541,15 +560,16 @@ impl Canvas {
         let total = app.recent.len();
         let mb = app.recent.iter().map(|f| f.size).sum::<u64>();
         self.heading(
-            "Kütüphanem",
+            self.t("Kütüphanem"),
             &format!(
-                "{total} video   •   {}   •   {}",
+                "{}   •   {}   •   {}",
+                crate::i18n::video_count(self.lang, total),
                 library::size(mb),
-                if lib.sorting() {
+                self.t(if lib.sorting() {
                     "Süreler okunuyor…"
                 } else {
                     "Bu bilgisayarda"
-                }
+                })
             ),
         );
         let r = Area(982, 98, 42, 36);
@@ -572,7 +592,7 @@ impl Canvas {
             }
             self.text(
                 a,
-                name,
+                self.t(name),
                 14,
                 600,
                 if lib.filter == i { ACCENT } else { SUB },
@@ -586,7 +606,7 @@ impl Canvas {
         self.text(
             Area(575, 173, 110, 34),
             if lib.query.is_empty() {
-                "Video ara"
+                self.t("Video ara")
             } else {
                 &lib.query
             },
@@ -603,30 +623,34 @@ impl Canvas {
         self.choice(
             Area(723, 173, 158, 34),
             GameFilter,
-            lib.game.as_deref().unwrap_or("Tüm oyunlar"),
+            lib.game
+                .as_deref()
+                .map(|g| if g == "Diğer" { self.t("Diğer") } else { g })
+                .unwrap_or_else(|| self.t("Tüm oyunlar")),
         );
-        self.choice(Area(890, 173, 135, 34), Sort, library::SORTS[lib.sort]);
+        self.choice(
+            Area(890, 173, 135, 34),
+            Sort,
+            self.t(library::SORTS[lib.sort]),
+        );
         if lib.indices.is_empty() {
             self.panel(Area(240, 227, 786, 412), 15, RAIL, EDGE);
             self.block(Area(602, 330, 64, 64), 18, AMBER);
             self.icon(Area(602, 330, 64, 64), "\u{e8b2}", 31, ACCENT);
             self.text(
                 Area(250, 410, 766, 37),
-                "Burada henüz video yok",
+                self.t("Burada henüz video yok"),
                 21,
                 600,
                 INK,
                 DT_CENTER,
             );
             let hint = if !lib.query.is_empty() || lib.game.is_some() {
-                "Aramayı veya oyun filtresini değiştir.".into()
+                self.t("Aramayı veya oyun filtresini değiştir.").into()
             } else if lib.filter == 2 {
-                "Tam kayıt düğmesiyle ilk videonu kaydet.".into()
+                self.t("Tam kayıt düğmesiyle ilk videonu kaydet.").into()
             } else {
-                format!(
-                    "Son {} saniyeyi kaydetmek için {} tuşuna bas.",
-                    app.settings.seconds, shortcut
-                )
+                crate::i18n::press_for_clip(self.lang, app.settings.seconds, shortcut)
             };
             self.text(Area(250, 451, 766, 29), &hint, 15, 400, SUB, DT_CENTER);
         }
@@ -690,7 +714,7 @@ impl Canvas {
                         self.hit(badge, Estimate(idx));
                     }
                     self.block(badge, 5, BG);
-                    self.text(badge, label, 13, 600, ACCENT, DT_CENTER);
+                    self.text(badge, self.t(label), 13, 600, ACCENT, DT_CENTER);
                 }
                 self.block(Area(x + 180, y + 109, 61, 23), 5, BG);
                 self.text(
@@ -765,11 +789,11 @@ impl Canvas {
         self.icon(Area(25, 14, 32, 40), "\u{e72b}", 17, ACCENT);
         self.text(
             Area(62, 14, 109, 40),
-            if shared.is_some() {
+            self.t(if shared.is_some() {
                 "Topluluk"
             } else {
                 "Kütüphanem"
-            },
+            }),
             14,
             600,
             ACCENT,
@@ -845,8 +869,8 @@ impl Canvas {
             );
             self.icon(rect, g, 19, if act == Play { DARK } else { INK });
         }
-        self.button(Area(82, 568, 62, 38), Skip(-5), "−5 sn", false);
-        self.button(Area(151, 568, 62, 38), Skip(5), "+5 sn", false);
+        self.button(Area(82, 568, 62, 38), Skip(-5), self.t("−5 sn"), false);
+        self.button(Area(151, 568, 62, 38), Skip(5), self.t("+5 sn"), false);
         self.text(
             Area(232, 563, 335, 46),
             &format!("{}  /  {}", clock(p.position), clock(p.duration)),
@@ -856,8 +880,8 @@ impl Canvas {
             0,
         );
         if shared.is_none() {
-            self.button(Area(657, 568, 105, 38), Share, "Paylaş", true);
-            self.button(Area(469, 568, 114, 38), Open, "Klasörü aç", false);
+            self.button(Area(657, 568, 105, 38), Share, self.t("Paylaş"), true);
+            self.button(Area(469, 568, 114, 38), Open, self.t("Klasörü aç"), false);
         }
         self.block(Area(26, 631, 736, 1), 0, EDGE);
         let (hint, col) = if let Some(warning) = p.warning.as_deref() {
@@ -866,18 +890,22 @@ impl Canvas {
             (message.as_str(), if *error { RED } else { GREEN })
         } else if p.marks.iter().any(|m| m.kind == Kind::Estimated) {
             (
-                "Eski otomatik klipte son eleme zamanı tahminidir. İşareti silip doğru anda ekleyebilirsin.",
+                self.t(
+                    "Eski otomatik klipte son eleme zamanı tahminidir. İşareti silip doğru anda ekleyebilirsin.",
+                ),
                 SUB,
             )
         } else {
             (
-                "Boşluk   Oynat / duraklat         ←  →   5 saniye atla         Esc   Kütüphaneye dön",
+                self.t(
+                    "Boşluk   Oynat / duraklat         ←  →   5 saniye atla         Esc   Kütüphaneye dön",
+                ),
                 SUB,
             )
         };
         self.text(Area(26, 643, 736, 49), hint, 14, 400, col, 0);
         self.panel(Area(784, 86, 246, 614), 14, PANEL, EDGE);
-        self.text(Area(802, 102, 160, 34), "Elemeler", 19, 700, INK, 0);
+        self.text(Area(802, 102, 160, 34), self.t("Elemeler"), 19, 700, INK, 0);
         let n = p.marks.iter().map(|m| m.count as usize).sum::<usize>();
         self.block(Area(965, 104, 47, 28), 12, AMBER);
         self.text(
@@ -893,7 +921,7 @@ impl Canvas {
             self.icon(Area(808, 289, 198, 48), "\u{e81d}", 29, SUB);
             self.text(
                 Area(798, 340, 218, 30),
-                "Eleme işareti yok",
+                self.t("Eleme işareti yok"),
                 15,
                 600,
                 INK,
@@ -901,11 +929,11 @@ impl Canvas {
             );
             self.text(
                 Area(794, 372, 226, 24),
-                if shared.is_some() {
+                self.t(if shared.is_some() {
                     "Bu klipte paylaşılmış"
                 } else {
                     "Videoyu duraklatıp"
-                },
+                }),
                 13,
                 400,
                 SUB,
@@ -913,11 +941,11 @@ impl Canvas {
             );
             self.text(
                 Area(794, 393, 226, 24),
-                if shared.is_some() {
+                self.t(if shared.is_some() {
                     "bir işaret yok."
                 } else {
                     "işaret ekleyebilirsin."
-                },
+                }),
                 13,
                 400,
                 SUB,
@@ -937,7 +965,7 @@ impl Canvas {
                 ACCENT
             };
             self.icon(Area(798, y, 30, 47), "\u{e81d}", 17, col);
-            let kind = match m.kind {
+            let kind = self.t(match m.kind {
                 Kind::Estimated => "Tahmini",
                 Kind::Cs2 => "CS2",
                 Kind::Manual => {
@@ -947,12 +975,8 @@ impl Canvas {
                         "Elle"
                     }
                 }
-            };
-            let title = if m.count == 1 {
-                format!("Eleme {}", i + 1)
-            } else {
-                format!("{} eleme", m.count)
-            };
+            });
+            let title = crate::i18n::mark_title(self.lang, i, m.count);
             self.text(Area(834, y + 2, 90, 23), &title, 14, 600, INK, 0);
             self.text(Area(834, y + 23, 91, 20), kind, 12, 400, SUB, 0);
             let time = if m.kind == Kind::Estimated {
@@ -985,13 +1009,13 @@ impl Canvas {
             );
         }
         if shared.is_some() {
-            self.button(Area(802, 638, 210, 42), Back, "Topluluğa dön", true);
+            self.button(Area(802, 638, 210, 42), Back, self.t("Topluluğa dön"), true);
             return;
         }
         self.button(
             Area(802, 638, 210, 42),
             NewMark,
-            &format!("+  Eleme ekle   ·   {}", clock(p.position)),
+            &crate::i18n::add_mark(self.lang, &clock(p.position)),
             true,
         );
     }
@@ -1019,43 +1043,68 @@ impl Canvas {
         use crate::app::Profile;
         let s = &app.settings;
         let low = s.profile == Profile::LowGpu;
-        self.heading(
-            "Klip ve kayıt",
-            "Oyunlarda yakalama otomatik başlar. Görüntü kaynağı seçilen ekranın tamamıdır.",
+        self.text(
+            Area(240, 87, 495, 44),
+            self.t("Klip ve kayıt"),
+            28,
+            700,
+            INK,
+            0,
         );
+        self.text(
+            Area(241, 133, 785, 25),
+            self.t(
+                "Oyunlarda yakalama otomatik başlar. Görüntü kaynağı seçilen ekranın tamamıdır.",
+            ),
+            14,
+            400,
+            SUB,
+            0,
+        );
+        let lang_box = Area(749, 92, 254, 38);
+        let hot = self.hit(lang_box, LangMenu);
+        self.panel(
+            lang_box,
+            8,
+            if hot { 0x353844 } else { FIELD },
+            if hot { ACCENT } else { 0x393c46 },
+        );
+        self.icon(Area(757, 92, 28, 38), "\u{e774}", 15, SUB);
+        self.text(Area(789, 92, 179, 38), self.lang.name(), 14, 500, INK, 0);
+        self.icon(Area(968, 92, 29, 38), "\u{e70d}", 12, SUB);
         self.compact_box(168, 1, 62);
         self.compact_row(
             168,
-            "Performans profili",
-            if low {
+            self.t("Performans profili"),
+            self.t(if low {
                 "Eski/düşük GPU için H.264 + NV12 ve hafif kuyruk ayarları."
             } else {
                 "Mevcut varsayılan kalite ve manuel çözünürlük/FPS ayarları."
-            },
+            }),
         );
         self.button(
             Area(749, 180, 122, 38),
             ProfileMode(Profile::Standard),
-            "Standart",
+            self.t("Standart"),
             !low,
         );
         self.button(
             Area(881, 180, 122, 38),
             ProfileMode(Profile::LowGpu),
-            "Düşük GPU",
+            self.t("Düşük GPU"),
             low,
         );
         self.compact_box(242, 2, 64);
         self.compact_row(
             242,
-            "Klip tuşu",
-            "Tuşa ya da tuş kombinasyonuna basarak değiştir.",
+            self.t("Klip tuşu"),
+            self.t("Tuşa ya da tuş kombinasyonuna basarak değiştir."),
         );
         self.button(
             Area(749, 255, 254, 38),
             Hotkey,
             if p.listen {
-                "Bir tuşa bas…   Esc iptal"
+                self.t("Bir tuşa bas…   Esc iptal")
             } else {
                 &p.shortcut
             },
@@ -1063,43 +1112,47 @@ impl Canvas {
         );
         self.compact_row(
             306,
-            "Klip süresi",
-            "Elle ve otomatik kaydedilen klipler için 1–300 saniye.",
+            self.t("Klip süresi"),
+            self.t("Elle ve otomatik kaydedilen klipler için 1–300 saniye."),
         );
         if let Some(val) = &p.numeric {
             self.button(
                 Area(749, 319, 254, 38),
                 Duration,
-                &format!("{}▏ sn   ·   Enter ile kaydet", val),
+                &crate::i18n::custom_duration_input(self.lang, val),
                 true,
             );
         } else {
             self.choice(
                 Area(749, 319, 254, 38),
                 Duration,
-                &format!("{} saniye", s.seconds),
+                &crate::i18n::seconds(self.lang, s.seconds),
             );
         }
         if low {
             self.compact_box(382, 3, 64);
-            self.compact_row(382, "Ekran", "Oyununu oynadığın monitörü seç.");
+            self.compact_row(
+                382,
+                self.t("Ekran"),
+                self.t("Oyununu oynadığın monitörü seç."),
+            );
             self.choice(
                 Area(749, 395, 254, 38),
                 Monitor,
-                &format!("Ekran {}", s.display + 1),
+                &crate::i18n::monitor(self.lang, s.display + 1),
             );
             self.compact_row(
                 446,
-                "Kalite hedefi",
-                "Donanım kodlayıcı yükünü sınırlayan hazır profiller.",
+                self.t("Kalite hedefi"),
+                self.t("Donanım kodlayıcı yükünü sınırlayan hazır profiller."),
             );
             self.choice(Area(749, 459, 254, 38), LowPresetMenu, s.low_preset.label());
             self.compact_row(
                 510,
-                "Kodlayıcı ve ses",
-                "Otomatik fallback: NVENC → AMF → QSV → x264 · ~112 kbps AAC.",
+                self.t("Kodlayıcı ve ses"),
+                self.t("Otomatik fallback: NVENC → AMF → QSV → x264 · ~112 kbps AAC."),
             );
-            let enc = app.active_encoder.unwrap_or("Otomatik");
+            let enc = app.active_encoder.unwrap_or(self.t("Otomatik"));
             self.block(Area(749, 524, 254, 36), 8, FIELD);
             self.text(
                 Area(749, 524, 254, 36),
@@ -1111,48 +1164,55 @@ impl Canvas {
             );
         } else {
             self.compact_box(382, 4, 64);
-            self.compact_row(382, "Ekran", "Oyununu oynadığın monitörü seç.");
+            self.compact_row(
+                382,
+                self.t("Ekran"),
+                self.t("Oyununu oynadığın monitörü seç."),
+            );
             self.choice(
                 Area(749, 395, 254, 38),
                 Monitor,
-                &format!("Ekran {}", s.display + 1),
+                &crate::i18n::monitor(self.lang, s.display + 1),
             );
             self.compact_row(
                 446,
-                "Çözünürlük",
-                "Doğal çözünürlük en az işlemci gücünü kullanır.",
+                self.t("Çözünürlük"),
+                self.t("Doğal çözünürlük en az işlemci gücünü kullanır."),
             );
             self.choice(
                 Area(749, 459, 254, 38),
                 Resolution,
-                &if s.height == 0 {
-                    "Doğal çözünürlük".into()
-                } else {
-                    format!("{}p", s.height)
-                },
+                &crate::i18n::resolution_label(self.lang, s.height, true),
             );
             self.compact_row(
                 510,
-                "Kare hızı",
-                "Yüksek FPS daha fazla GPU gücü gerektirir.",
+                self.t("Kare hızı"),
+                self.t("Yüksek FPS daha fazla GPU gücü gerektirir."),
             );
             self.choice(Area(749, 523, 254, 38), Fps, &format!("{} FPS", s.fps));
             self.compact_row(
                 574,
-                "Video bit hızı",
-                "Daha yüksek değer, daha fazla ayrıntı ve daha büyük dosya.",
+                self.t("Video bit hızı"),
+                self.t("Daha yüksek değer, daha fazla ayrıntı ve daha büyük dosya."),
             );
             self.choice(Area(749, 587, 254, 38), Rate, &format!("{} Mbps", s.rate));
         }
         if !low && let Some(hint) = &app.low_gpu_hint {
             self.panel(Area(240, 642, 786, 28), 7, AMBER, ACCENT);
             self.text(Area(252, 642, 626, 28), hint, 12, 500, INK, 0);
-            self.button(Area(884, 645, 64, 22), EnableLowGpu, "Aç", true);
-            self.button(Area(954, 645, 66, 22), DismissLowGpuHint, "Kapat", false);
+            self.button(Area(884, 645, 64, 22), EnableLowGpu, self.t("Aç"), true);
+            self.button(
+                Area(954, 645, 66, 22),
+                DismissLowGpuHint,
+                self.t("Kapat"),
+                false,
+            );
         } else {
             self.text(
                 Area(242, 645, 782, 24),
-                "Profil veya görüntü ayarını değiştirdiğinde klip geçmişi yeniden dolmaya başlar.",
+                self.t(
+                    "Profil veya görüntü ayarını değiştirdiğinde klip geçmişi yeniden dolmaya başlar.",
+                ),
                 13,
                 400,
                 SUB,
@@ -1162,7 +1222,12 @@ impl Canvas {
     }
     fn sound(&mut self, app: &App) {
         use crate::denoise::Mode;
-        self.heading("Ses kaynakları","Çıkışları ve mikrofonu ayrı seç. Açık kaynaklar videoda tek stereo ses izinde birleşir.");
+        self.heading(
+            self.t("Ses kaynakları"),
+            self.t(
+                "Çıkışları ve mikrofonu ayrı seç. Açık kaynaklar videoda tek stereo ses izinde birleşir.",
+            ),
+        );
         for (i, label) in ["Sistem ve oyun sesi", "İkinci çıkış", "Mikrofon"]
             .into_iter()
             .enumerate()
@@ -1175,11 +1240,11 @@ impl Canvas {
                 17,
                 ACCENT,
             );
-            self.text(Area(296, y + 11, 365, 34), label, 16, 600, INK, 0);
+            self.text(Area(296, y + 11, 365, 34), self.t(label), 16, 600, INK, 0);
             if i == 2 {
                 self.text(
                     Area(466, y + 11, 174, 34),
-                    "Gürültü engelleme",
+                    self.t("Gürültü engelleme"),
                     14,
                     600,
                     SUB,
@@ -1193,15 +1258,15 @@ impl Canvas {
                     self.button(
                         Area(x, y + 12, w, 33),
                         MicNoise(mode),
-                        name,
+                        self.t(name),
                         app.settings.mic_noise == mode,
                     );
                 }
             }
             let device = &app.settings.sources[i];
             let name = match device {
-                None => "Kapalı",
-                Some(n) if n.is_empty() => "Windows varsayılanı",
+                None => self.t("Kapalı"),
+                Some(n) if n.is_empty() => self.t("Windows varsayılanı"),
                 Some(n) => n,
             };
             self.choice(Area(262, y + 54, 470, 37), Source(i), name);
@@ -1220,16 +1285,16 @@ impl Canvas {
             let failed = meter.is_some_and(|m| m.failed.load(Relaxed));
             let peak = meter.map_or(0, |m| m.peak.load(Relaxed));
             let info = if device.is_none() {
-                [
+                self.t([
                     "Bilgisayarın çaldığı sesleri kaydet.",
                     "Örneğin sesli sohbet başka bir aygıttaysa onu seç.",
                     "Sesini de eklemek için bir mikrofon seç.",
-                ][i]
+                ][i])
                     .into()
             } else if let Some(m) = meter {
                 m.name.lock().unwrap().clone()
             } else {
-                "Yakalama başlayınca seviye burada görünür.".into()
+                self.t("Yakalama başlayınca seviye burada görünür.").into()
             };
             self.text(
                 Area(262, y + 98, 490, 31),
@@ -1265,40 +1330,42 @@ impl Canvas {
                 }
             }
         };
-        self.text(Area(242, 639, 784, 25), note, 13, 400, SUB, 0);
+        self.text(Area(242, 639, 784, 25), self.t(note), 13, 400, SUB, 0);
     }
     fn games(&mut self, app: &App) {
-        self.heading("Oyunlar","Tanınan oyunlarda klipler otomatik hazırlanır. Yeni bir oyun için çalışan .exe dosyasını ekle.");
+        self.heading(
+            self.t("Oyunlar"),
+            self.t(
+                "Tanınan oyunlarda klipler otomatik hazırlanır. Yeni bir oyun için çalışan .exe dosyasını ekle.",
+            ),
+        );
         self.box_rows(174, 3);
         self.row(
             174,
-            "Oyun kapanınca klip al",
-            &format!(
-                "Oyun bittiğinde son {} saniyeyi sakla.",
-                app.settings.seconds
-            ),
+            self.t("Oyun kapanınca klip al"),
+            &crate::i18n::exit_clip_desc(self.lang, app.settings.seconds),
         );
         self.switch(959, 199, ExitClip, app.settings.exit_clip);
         self.row(
             246,
-            "CS2 eleme klipleri",
-            "Eleme anlarını işaretle ve peş peşe elemeleri tek klipte topla.",
+            self.t("CS2 eleme klipleri"),
+            self.t("Eleme anlarını işaretle ve peş peşe elemeleri tek klipte topla."),
         );
         self.switch(959, 271, Cs, app.cs_enabled);
         self.row(
             318,
-            "Özel oyunlar",
-            "Listeden çıkarmak için aynı .exe dosyasını tekrar seç.",
+            self.t("Özel oyunlar"),
+            self.t("Listeden çıkarmak için aynı .exe dosyasını tekrar seç."),
         );
         self.button(
             Area(797, 335, 206, 38),
             Extra,
-            "Oyun ekle veya çıkar",
+            self.t("Oyun ekle veya çıkar"),
             false,
         );
         self.text(
             Area(241, 416, 764, 33),
-            "Eklediğin oyunlar",
+            self.t("Eklediğin oyunlar"),
             18,
             600,
             INK,
@@ -1308,7 +1375,7 @@ impl Canvas {
         if names.is_empty() {
             self.text(
                 Area(242, 458, 777, 26),
-                "Özel oyun yok. CS2, Fortnite, Valorant ve diğer tanınan oyunlar hazır.",
+                self.t("Özel oyun yok. CS2, Fortnite, Valorant ve diğer tanınan oyunlar hazır."),
                 14,
                 400,
                 SUB,
@@ -1328,7 +1395,7 @@ impl Canvas {
     }
     fn tips(&self, p: &Panel, app: &App) {
         let Some(a) = self.hover else { return };
-        let tip = match a {
+        let tip = self.t(match a {
             Collapse => {
                 if p.collapsed {
                     "Menüyü genişlet"
@@ -1356,7 +1423,7 @@ impl Canvas {
             Estimate(_) => "Eski kliplerde eleme, bitişten 5 sn önce kabul edilir.",
             Retry(_) => "Kapağı yeniden yükle",
             _ => return,
-        };
+        });
         let Some(Hit(Area(x, y, w, h), _)) = self.hits.iter().find(|hit| hit.1 == a) else {
             return;
         };
@@ -1415,13 +1482,13 @@ impl Canvas {
             self.button(
                 Area(x + 7, y + h - 37, w / 2 - 10, 30),
                 Scroll(-1),
-                "Önceki",
+                self.t("Önceki"),
                 false,
             );
             self.button(
                 Area(x + w / 2 + 2, y + h - 37, w / 2 - 9, 30),
                 Scroll(1),
-                "Sonraki",
+                self.t("Sonraki"),
                 false,
             );
         }
@@ -1430,21 +1497,17 @@ impl Canvas {
         self.block(Area(210, 673, 846, 1), 0, EDGE);
         {
             let sound = if !app.audio_ok() {
-                "Ses aygıtını kontrol et".to_string()
+                self.t("Ses aygıtını kontrol et").to_string()
             } else {
                 let n = app.settings.sources.iter().flatten().count();
-                if n > 0 {
-                    format!("{n} ses kaynağı")
-                } else {
-                    "Sessiz kayıt".into()
-                }
+                crate::i18n::audio_count(self.lang, n)
             };
             let enc = app.active_encoder.unwrap_or("NVENC");
-            let mode = if app.settings.profile == crate::app::Profile::LowGpu {
-                format!("{enc} (Düşük GPU)")
-            } else {
-                enc.to_owned()
-            };
+            let mode = crate::i18n::encoder_mode(
+                self.lang,
+                enc,
+                app.settings.profile == crate::app::Profile::LowGpu,
+            );
             self.text(
                 Area(241, 693, 420, 29),
                 &format!("{mode}   •   H.264   •   {sound}"),
@@ -1455,10 +1518,7 @@ impl Canvas {
             );
             self.text(
                 Area(646, 693, 379, 29),
-                &format!(
-                    "{}   Klip     ·     {}   Tam kayıt",
-                    p.shortcut, p.record_key
-                ),
+                &crate::i18n::footer_hotkey_hint(self.lang, &p.shortcut, &p.record_key),
                 13,
                 500,
                 SUB,
@@ -1484,6 +1544,7 @@ pub fn paint(
         let mut c = Canvas {
             dc,
             dpi,
+            lang: app.settings.lang,
             hover,
             hits: Vec::new(),
         };
@@ -1619,6 +1680,7 @@ fn native_navigation() -> anyhow::Result<()> {
         app.low_gpu_hint = Some("Düşük VRAM algılandı.".into());
         let hits = paint(dc, &app, &p, None, 96, icon);
         let at = |x, y| hits.iter().rev().find(|z| z.contains(x, y)).map(|z| z.1);
+        assert_eq!(at(820, 110), Some(LangMenu));
         assert_eq!(
             at(800, 195),
             Some(ProfileMode(crate::app::Profile::Standard))
@@ -1626,6 +1688,16 @@ fn native_navigation() -> anyhow::Result<()> {
         assert_eq!(at(930, 195), Some(ProfileMode(crate::app::Profile::LowGpu)));
         assert_eq!(at(910, 656), Some(EnableLowGpu));
         assert_eq!(at(980, 656), Some(DismissLowGpuHint));
+        for lang in crate::i18n::Lang::ALL {
+            app.settings.lang = lang;
+            p.page = Page::Library;
+            let _ = paint(dc, &app, &p, None, 96, icon);
+            p.page = Page::Capture;
+            let hits = paint(dc, &app, &p, None, 96, icon);
+            assert!(hits.iter().any(|h| h.1 == LangMenu));
+        }
+        p.page = Page::Capture;
+        app.settings.lang = crate::i18n::Lang::Tr;
         app.settings.profile = crate::app::Profile::LowGpu;
         app.low_gpu_hint = None;
         let low_hits = paint(dc, &app, &p, None, 96, icon);

@@ -9,6 +9,7 @@ mod cs2;
 mod denoise;
 mod draw;
 mod games;
+mod i18n;
 mod library;
 mod markers;
 mod player;

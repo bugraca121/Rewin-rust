@@ -86,6 +86,7 @@ pub struct Settings {
     pub profile: Profile,
     pub low_preset: LowPreset,
     pub low_gpu_tip_dismissed: bool,
+    pub lang: crate::i18n::Lang,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -115,6 +116,7 @@ impl Default for Settings {
             profile: Profile::Standard,
             low_preset: LowPreset::P720F30,
             low_gpu_tip_dismissed: false,
+            lang: crate::i18n::Lang::default(),
         }
     }
 }
@@ -191,12 +193,7 @@ impl App {
         let low_gpu_hint = (settings.profile == Profile::Standard
             && !settings.low_gpu_tip_dismissed
             && gpu.is_low_vram())
-        .then(|| {
-            format!(
-                "Düşük VRAM ({:.1} GB) algılandı. İstersen Düşük GPU Modu'nu deneyebilirsin.",
-                gpu.vram_mb as f64 / 1024.0
-            )
-        });
+        .then(|| crate::i18n::low_vram_hint(settings.lang, gpu.vram_mb));
         let (tx, rx) = mpsc::channel();
         let mut app = Self {
             root,
@@ -277,18 +274,19 @@ impl App {
             .is_none_or(|c| !c.meters.iter().any(|m| m.failed.load(Ordering::Relaxed)))
     }
     pub fn title(&self) -> &str {
+        let lang = self.settings.lang;
         if self.cap.is_some() {
             if self.active {
-                self.game_name().unwrap_or("Oyun")
+                self.game_name().unwrap_or(crate::i18n::t(lang, "Oyun"))
             } else {
-                "Masaüstü"
+                crate::i18n::t(lang, "Masaüstü")
             }
         } else if self.retry.is_some() {
-            "Yakalama hatası"
+            crate::i18n::t(lang, "Yakalama hatası")
         } else if self.game.is_some() {
-            "Oyun arka planda"
+            crate::i18n::t(lang, "Oyun arka planda")
         } else {
-            "Oyun bekleniyor"
+            crate::i18n::t(lang, "Oyun bekleniyor")
         }
     }
     pub fn dismiss_low_gpu_hint(&mut self) -> Result<()> {
@@ -348,7 +346,8 @@ impl App {
                 .is_some_and(|r| r.tx.try_send(p.clone()).is_err())
             {
                 self.record = None;
-                self.tell("Diske yazılamıyor. Tam kayıt durdu.", true);
+                let msg = crate::i18n::t(self.settings.lang, "Diske yazılamıyor. Tam kayıt durdu.");
+                self.tell(msg, true);
             }
             self.ring.extend(p);
         }
@@ -364,7 +363,11 @@ impl App {
         self.pending(true);
     }
     fn export(&mut self, what: &str, live: bool) -> Result<SyncSender<Chunk>> {
-        ensure!(self.jobs < 4, "Kaydetme sürüyor. Biraz bekle.");
+        ensure!(
+            self.jobs < 4,
+            "{}",
+            crate::i18n::t(self.settings.lang, "Kaydetme sürüyor. Biraz bekle.")
+        );
         self.seq += 1;
         let label = if let Some(g) = self
             .game_name()
@@ -394,7 +397,8 @@ impl App {
                 rec.stop_at
                     .get_or_insert(Instant::now() + Duration::from_millis(500));
             }
-            self.tell("Kayıt tamamlanıyor…", false);
+            let msg = crate::i18n::t(self.settings.lang, "Kayıt tamamlanıyor…");
+            self.tell(msg, false);
         } else {
             self.retry = None;
             let tx = self.export("Kayıt", true)?;
@@ -405,24 +409,34 @@ impl App {
                 start: Instant::now(),
                 stop_at: None,
             });
-            self.tell("Tam ekran kaydı başladı", false);
+            let msg = crate::i18n::t(self.settings.lang, "Tam ekran kaydı başladı");
+            self.tell(msg, false);
         }
         Ok(())
     }
     pub fn request(&mut self, n: usize) -> Result<()> {
         ensure!(
             self.cap.is_some() || self.length() > 0,
-            "Bir oyun aç veya masaüstü kaydını etkinleştir."
+            "{}",
+            crate::i18n::t(
+                self.settings.lang,
+                "Bir oyun aç veya masaüstü kaydını etkinleştir."
+            )
         );
         if self.cap.is_none() {
             return self.clip(n, "Klip");
         }
         self.requested = Some((n, Instant::now() + Duration::from_millis(500)));
-        self.tell("Klip hazırlanıyor…", false);
+        let msg = crate::i18n::t(self.settings.lang, "Klip hazırlanıyor…");
+        self.tell(msg, false);
         Ok(())
     }
     fn clip(&mut self, n: usize, label: &str) -> Result<()> {
-        ensure!(self.length() > 0, "Henüz görüntü yok");
+        ensure!(
+            self.length() > 0,
+            "{}",
+            crate::i18n::t(self.settings.lang, "Henüz görüntü yok")
+        );
         let output = self.export(label, false)?;
         for part in self.ring.tail(n) {
             output.try_send(part)?;
@@ -477,7 +491,11 @@ impl App {
         self.cs_enabled = cs2::toggle()?;
         self.cs = None;
         self.kill = None;
-        self.tell("Değişikliğin uygulanması için CS2'yi yeniden aç.", false);
+        let msg = crate::i18n::t(
+            self.settings.lang,
+            "Değişikliğin uygulanması için CS2'yi yeniden aç.",
+        );
+        self.tell(msg, false);
         Ok(())
     }
     fn detect(&mut self, pid: u32) {
@@ -525,7 +543,11 @@ impl App {
                 Ok(l) => self.cs = Some(l),
                 Err(_) => {
                     self.cs_enabled = false;
-                    self.tell("CS2 bağlantı noktası 38942 kullanılıyor.", true);
+                    let msg = crate::i18n::t(
+                        self.settings.lang,
+                        "CS2 bağlantı noktası 38942 kullanılıyor.",
+                    );
+                    self.tell(msg, true);
                 }
             }
         }
@@ -547,8 +569,11 @@ impl App {
                 && self.low_gpu_hint.is_none()
             {
                 self.low_gpu_hint = Some(
-                    "Tekrarlayan kare gecikmesi/hatası görüldü. İstersen Düşük GPU Modu'nu dene."
-                        .into(),
+                    crate::i18n::t(
+                        self.settings.lang,
+                        "Tekrarlayan kare gecikmesi/hatası görüldü. İstersen Düşük GPU Modu'nu dene.",
+                    )
+                    .into(),
                 );
             }
             let _ = fs::write(self.root.join("last-error.txt"), e.to_string());
@@ -589,15 +614,14 @@ impl App {
             match saved.result {
                 Ok(path) => {
                     self.refresh();
-                    self.tell(
-                        format!(
-                            "Kaydedildi  •  {}",
-                            path.file_name().unwrap().to_string_lossy()
-                        ),
-                        false,
-                    );
+                    let name = path.file_name().unwrap().to_string_lossy();
+                    let msg = crate::i18n::saved(self.settings.lang, &name);
+                    self.tell(msg, false);
                 }
-                Err(e) => self.tell(format!("Kayıt hatası  •  {e}"), true),
+                Err(e) => {
+                    let msg = crate::i18n::save_error(self.settings.lang, &e.to_string());
+                    self.tell(msg, true);
+                }
             }
         }
     }
@@ -618,10 +642,12 @@ impl App {
                 .position(|n| n.eq_ignore_ascii_case(name))
             {
                 self.settings.extra.remove(pos);
-                self.tell(format!("{name} listeden çıkarıldı"), false);
+                let msg = crate::i18n::game_list_change(self.settings.lang, name, false);
+                self.tell(msg, false);
             } else {
                 self.settings.extra.push(name.to_owned());
-                self.tell(format!("{name} oyun listesine eklendi"), false);
+                let msg = crate::i18n::game_list_change(self.settings.lang, name, true);
+                self.tell(msg, false);
             }
             self.previous_pid = 0;
         }
@@ -802,6 +828,7 @@ mod tests {
         assert_eq!(s.profile, Profile::Standard);
         assert_eq!(s.low_preset, LowPreset::P720F30);
         assert!(!s.low_gpu_tip_dismissed);
+        assert_eq!(s.lang, crate::i18n::Lang::Tr);
         Ok(())
     }
 }

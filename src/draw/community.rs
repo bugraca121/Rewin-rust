@@ -64,7 +64,14 @@ impl Canvas {
             let kills = post.markers.iter().map(|x| u64::from(x.1)).sum::<u64>();
             let b = Area(x + 9, y + 9, 84, 22);
             self.block(b, 5, BG);
-            self.text(b, &format!("{kills} eleme"), 13, 600, ACCENT, DT_CENTER);
+            self.text(
+                b,
+                &crate::i18n::kill_badge(self.lang, kills),
+                13,
+                600,
+                ACCENT,
+                DT_CENTER,
+            );
         }
     }
     fn reactions(&mut self, x: i32, y: i32, p: &Post) {
@@ -106,12 +113,12 @@ impl Canvas {
     pub(super) fn youtube(&mut self, v: &crate::youtube::Viewer) {
         self.block(Area(0, 0, WIDTH, 67), 0, RAIL);
         self.block(Area(0, 67, WIDTH, 1), 0, EDGE);
-        self.button(Area(22, 14, 137, 39), Back, "‹   Topluluk", false);
+        self.button(Area(22, 14, 137, 39), Back, self.t("‹   Topluluk"), false);
         self.text(Area(183, 10, 579, 46), &v.title, 17, 600, INK, 0);
         self.button(
             Area(796, 14, 143, 39),
             Social(Act::External),
-            "YouTube’da aç",
+            self.t("YouTube’da aç"),
             false,
         );
         for (x, a, g) in [(958, Minimize, "\u{e921}"), (1002, Hide, "\u{e8bb}")] {
@@ -126,13 +133,18 @@ impl Canvas {
     pub(super) fn community(&mut self, s: &Feed) {
         use Act::*;
         let b = &s.board;
-        self.text(Area(240, 83, 250, 43), "Topluluk", 28, 700, INK, 0);
+        self.text(Area(240, 83, 250, 43), self.t("Topluluk"), 28, 700, INK, 0);
         let info = Area(370, 90, 34, 32);
         let hot = self.hit(info, Info);
         self.icon(info, "\u{e946}", 16, if hot { ACCENT } else { SUB });
         if s.form == Form::None {
             if b.me.id == 0 {
-                self.button(Area(836, 89, 137, 35), Social(Connect), "Giriş yap", false)
+                self.button(
+                    Area(836, 89, 137, 35),
+                    Social(Connect),
+                    self.t("Giriş yap"),
+                    false,
+                )
             } else {
                 let a = Area(769, 88, 203, 37);
                 let hot = self.hit(a, Account);
@@ -157,10 +169,19 @@ impl Canvas {
         }
         if s.form == Form::Join {
             self.panel(Area(240, 155, 785, 443), 14, PANEL, EDGE);
-            self.text(Area(271, 181, 720, 44), "Rewin'e katıl", 25, 700, INK, 0);
+            self.text(
+                Area(271, 181, 720, 44),
+                self.t("Rewin'e katıl"),
+                25,
+                700,
+                INK,
+                0,
+            );
             self.text(
                 Area(272, 227, 715, 33),
-                "Kliplerini paylaş, oyuncuları takip et ve her bilgisayardan hesabına eriş.",
+                self.t(
+                    "Kliplerini paylaş, oyuncuları takip et ve her bilgisayardan hesabına eriş.",
+                ),
                 15,
                 400,
                 SUB,
@@ -168,7 +189,7 @@ impl Canvas {
             );
             self.text(
                 Area(272, 281, 710, 34),
-                "Kullanıcı adı    ·    3–22 karakter, İngilizce harf, rakam veya alt çizgi",
+                self.t("Kullanıcı adı    ·    3–22 karakter, İngilizce harf, rakam veya alt çizgi"),
                 14,
                 600,
                 ACCENT,
@@ -177,29 +198,46 @@ impl Canvas {
             self.block(Area(271, 323, 722, 47), 8, FIELD);
             self.text(
                 Area(272, 373, 712, 33),
-                "Parola    ·    En az 10 karakter",
+                self.t("Parola    ·    En az 10 karakter"),
                 14,
                 600,
                 ACCENT,
                 0,
             );
             self.block(Area(271, 406, 722, 47), 8, FIELD);
-            self.text(Area(272,462,712,32),"Kullanıcı adın herkese görünür. Parola sıfırlama henüz yok. Parolanı güvenle sakla.",14,400,SUB,0);
+            self.text(
+                Area(272, 462, 712, 32),
+                self.t("Kullanıcı adın herkese görünür. Parola sıfırlama henüz yok. Parolanı güvenle sakla."),
+                14,
+                400,
+                SUB,
+                0,
+            );
             self.button(
                 Area(270, 522, 149, 43),
                 Nav(super::Page::Library),
-                "Kütüphanem",
+                self.t("Kütüphanem"),
                 false,
             );
-            self.button(Area(677, 522, 151, 43), Social(Register), "Hesap aç", false);
-            self.button(Area(842, 522, 151, 43), Social(Join), "Giriş yap", true);
+            self.button(
+                Area(677, 522, 151, 43),
+                Social(Register),
+                self.t("Hesap aç"),
+                false,
+            );
+            self.button(
+                Area(842, 522, 151, 43),
+                Social(Join),
+                self.t("Giriş yap"),
+                true,
+            );
             return;
         }
         if s.form == Form::Draft {
             self.panel(Area(240, 144, 785, 508), 14, PANEL, EDGE);
             self.text(
                 Area(271, 159, 714, 47),
-                "YouTube klibi paylaş",
+                self.t("YouTube klibi paylaş"),
                 23,
                 700,
                 INK,
@@ -211,19 +249,19 @@ impl Canvas {
                 self.button(
                     Area(272, 245, 165, 36),
                     Social(Mode(true)),
-                    "Doğrudan yükle",
+                    self.t("Doğrudan yükle"),
                     s.automatic,
                 );
                 self.button(
                     Area(447, 245, 169, 36),
                     Social(Mode(false)),
-                    "Bağlantı yapıştır",
+                    self.t("Bağlantı yapıştır"),
                     !s.automatic,
                 );
                 self.button(
                     Area(628, 245, 154, 36),
                     Social(Reveal),
-                    "Dosyayı göster",
+                    self.t("Dosyayı göster"),
                     false,
                 );
                 if !s.automatic {
@@ -237,14 +275,14 @@ impl Canvas {
                     self.button(
                         Area(795, 245, 198, 36),
                         Social(GoogleUnlink),
-                        "YouTube bağını kes",
+                        self.t("YouTube bağını kes"),
                         false,
                     );
                 }
             } else {
                 self.text(
                     Area(272, 206, 714, 33),
-                    "Daha önce yüklediğin bir videoyu veya Shorts bağlantısını paylaş.",
+                    self.t("Daha önce yüklediğin bir videoyu veya Shorts bağlantısını paylaş."),
                     15,
                     400,
                     SUB,
@@ -259,11 +297,11 @@ impl Canvas {
             }
             self.text(
                 Area(272, 285, 715, 30),
-                if s.automatic {
+                self.t(if s.automatic {
                     "Video başlığı"
                 } else {
                     "Rewin başlığı   ·   Boş bırakırsan YouTube başlığı kullanılır"
-                },
+                }),
                 14,
                 600,
                 ACCENT,
@@ -272,11 +310,11 @@ impl Canvas {
             self.block(Area(271, 321, 722, 47), 8, FIELD);
             self.text(
                 Area(272, 374, 715, 30),
-                if s.automatic {
+                self.t(if s.automatic {
                     "YouTube açıklaması   ·   İsteğe bağlı"
                 } else {
                     "YouTube bağlantısı"
-                },
+                }),
                 14,
                 600,
                 ACCENT,
@@ -293,7 +331,7 @@ impl Canvas {
                     self.button(
                         Area(x, 468, w, 36),
                         Social(Visibility(p)),
-                        label,
+                        self.t(label),
                         s.privacy == p,
                     );
                 }
@@ -302,27 +340,27 @@ impl Canvas {
                     self.button(
                         Area(702, 468, 291, 36),
                         Social(ToggleFeed),
-                        if share {
+                        self.t(if share {
                             "✓   Rewin’de de paylaş"
                         } else {
                             "Yalnızca YouTube’a yükle"
-                        },
+                        }),
                         share,
                     );
                 }
-                let hint = match s.privacy {
+                let hint = self.t(match s.privacy {
                     Unlisted => "Liste dışı videoyu bağlantıyı alan herkes izleyebilir.",
                     Private => "Gizli video yalnızca YouTube’a yüklenir.",
                     Public => "Video YouTube kanalında herkese açık olur.",
-                };
+                });
                 self.text(Area(272, 511, 721, 26), hint, 14, 500, INK, 0);
                 self.text(
                     Area(272, 538, 721, 26),
-                    if share {
+                    self.t(if share {
                         "Rewin’de tüm üyeler videoyu, başlığı ve varsa eleme zamanlarını görür."
                     } else {
                         "Rewin akışında paylaşım yapılmaz."
-                    },
+                    }),
                     14,
                     400,
                     SUB,
@@ -330,30 +368,35 @@ impl Canvas {
                 );
                 self.text(
                     Area(272, 579, 368, 38),
-                    if s.busy() {
+                    self.t(if s.busy() {
                         "Bu ekrandan ayrılmak işlemi durdurur."
                     } else if s.linked {
                         "YouTube bağlı   ·   Orijinal MP4"
                     } else {
                         "Bağlamak için Google’da izin ver."
-                    },
+                    }),
                     14,
                     500,
                     SUB,
                     0,
                 );
-                self.button(Area(650, 578, 120, 42), Social(Return), "Vazgeç", false);
+                self.button(
+                    Area(650, 578, 120, 42),
+                    Social(Return),
+                    self.t("Vazgeç"),
+                    false,
+                );
                 self.button(
                     Area(781, 578, 212, 42),
                     Social(if s.linked { Publish } else { GoogleLink }),
                     if s.busy() {
                         s.loading.as_str()
                     } else if !s.linked {
-                        "YouTube’u bağla"
+                        self.t("YouTube’u bağla")
                     } else if share {
-                        "Yükle ve paylaş"
+                        self.t("Yükle ve paylaş")
                     } else {
-                        "YouTube’a yükle"
+                        self.t("YouTube’a yükle")
                     },
                     true,
                 );
@@ -361,22 +404,45 @@ impl Canvas {
             }
             self.text(
                 Area(272, 462, 716, 29),
-                "Studio’da Liste dışı veya Herkese açık seç ve yerleştirmeye izin ver.",
+                self.t("Studio’da Liste dışı veya Herkese açık seç ve yerleştirmeye izin ver."),
                 14,
                 500,
                 INK,
                 0,
             );
-            self.text(Area(272,492,715,29),"Tüm üyeler bağlantıyı görebilir. Liste dışı videoyu bağlantıyı alan herkes izleyebilir.",14,400,SUB,0);
-            self.text(Area(272,522,715,29),if s.draft.is_some(){"Eleme zamanları seçtiğin yerel klipten alınır. Aynı videonun bağlantısını kullan."}else{"Yalnızca paylaşma hakkın olan videoları ekle."},14,400,SUB,0);
-            self.button(Area(666, 578, 120, 42), Social(Return), "Vazgeç", false);
+            self.text(
+                Area(272, 492, 715, 29),
+                self.t("Tüm üyeler bağlantıyı görebilir. Liste dışı videoyu bağlantıyı alan herkes izleyebilir."),
+                14,
+                400,
+                SUB,
+                0,
+            );
+            self.text(
+                Area(272, 522, 715, 29),
+                self.t(if s.draft.is_some() {
+                    "Eleme zamanları seçtiğin yerel klipten alınır. Aynı videonun bağlantısını kullan."
+                } else {
+                    "Yalnızca paylaşma hakkın olan videoları ekle."
+                }),
+                14,
+                400,
+                SUB,
+                0,
+            );
+            self.button(
+                Area(666, 578, 120, 42),
+                Social(Return),
+                self.t("Vazgeç"),
+                false,
+            );
             self.button(
                 Area(797, 578, 196, 42),
                 Social(Publish),
                 if s.busy() {
                     s.loading.as_str()
                 } else {
-                    "Rewin’de paylaş"
+                    self.t("Rewin’de paylaş")
                 },
                 true,
             );
@@ -384,7 +450,12 @@ impl Canvas {
         }
         let detail = matches!(s.tab, Tab::Thread(_) | Tab::User(_));
         if detail {
-            self.button(Area(240, 140, 101, 36), Social(Return), "‹  Geri", false);
+            self.button(
+                Area(240, 140, 101, 36),
+                Social(Return),
+                self.t("‹  Geri"),
+                false,
+            );
         } else {
             for (x, w, t, label) in [
                 (240, 88, Tab::All, "Keşfet"),
@@ -398,7 +469,7 @@ impl Canvas {
                 }
                 self.text(
                     a,
-                    label,
+                    self.t(label),
                     14,
                     600,
                     if t == s.tab { ACCENT } else { INK },
@@ -419,7 +490,7 @@ impl Canvas {
             );
             self.text(
                 Area(x, 154, w + 10, 28),
-                &format!("{} takipçi · {} takip", p.followers, p.following),
+                &crate::i18n::followers(self.lang, p.followers as u64, p.following as u64),
                 13,
                 500,
                 SUB,
@@ -429,22 +500,22 @@ impl Canvas {
                 self.button(
                     Area(768, 140, 124, 36),
                     Social(if s.linked { GoogleUnlink } else { GoogleLink }),
-                    if s.linked {
+                    self.t(if s.linked {
                         "Bağlantıyı kes"
                     } else {
                         "YouTube bağla"
-                    },
+                    }),
                     false,
                 );
             } else {
                 self.button(
                     Area(768, 140, 124, 36),
                     Social(Follow(p.id)),
-                    if p.followed {
+                    self.t(if p.followed {
                         "Takibi bırak"
                     } else {
                         "Takip et"
-                    },
+                    }),
                     !p.followed,
                 );
             }
@@ -452,17 +523,17 @@ impl Canvas {
             self.button(
                 Area(742, 140, 151, 36),
                 Social(Link),
-                "+ YouTube linki",
+                self.t("+ YouTube linki"),
                 false,
             );
             self.button(
                 Area(903, 140, 121, 36),
                 Nav(super::Page::Library),
-                "+  Klip seç",
+                self.t("+  Klip seç"),
                 true,
             );
         } else {
-            self.text(Area(357, 140, 350, 36), "Yorumlar", 17, 600, INK, 0);
+            self.text(Area(357, 140, 350, 36), self.t("Yorumlar"), 17, 600, INK, 0);
         }
         if s.page > 0 || b.more {
             let dx = if detail || s.tab == Tab::Mine {
@@ -506,14 +577,14 @@ impl Canvas {
                     self.button(
                         Area(846, 260, 162, 37),
                         Social(Delete(post.id)),
-                        "Paylaşımı kaldır",
+                        self.t("Paylaşımı kaldır"),
                         false,
                     );
                 }
                 if b.comments.is_empty() {
                     self.text(
                         Area(240, 400, 785, 60),
-                        "İlk yorumu sen yaz.",
+                        self.t("İlk yorumu sen yaz."),
                         17,
                         500,
                         SUB,
@@ -534,7 +605,7 @@ impl Canvas {
                 self.button(
                     Area(901, 607, 123, 47),
                     Social(Act::Comment),
-                    "Yorum yap",
+                    self.t("Yorum yap"),
                     true,
                 );
             }
@@ -559,8 +630,22 @@ impl Canvas {
                     "Kütüphanede Paylaş’a tıkla veya bir YouTube bağlantısı ekle.",
                 )
             };
-            self.text(Area(240, 341, 784, 45), title, 23, 700, INK, DT_CENTER);
-            self.text(Area(240, 389, 784, 41), hint, 15, 400, SUB, DT_CENTER);
+            self.text(
+                Area(240, 341, 784, 45),
+                self.t(title),
+                23,
+                700,
+                INK,
+                DT_CENTER,
+            );
+            self.text(
+                Area(240, 389, 784, 41),
+                self.t(hint),
+                15,
+                400,
+                SUB,
+                DT_CENTER,
+            );
             if !s.busy() {
                 self.button(
                     Area(448, 460, 175, 44),
@@ -569,13 +654,13 @@ impl Canvas {
                     } else {
                         Nav(super::Page::Library)
                     },
-                    if following { "Keşfet" } else { "Kütüphanem" },
+                    self.t(if following { "Keşfet" } else { "Kütüphanem" }),
                     true,
                 );
                 self.button(
                     Area(640, 460, 175, 44),
                     Social(Act::Refresh),
-                    "Akışı yenile",
+                    self.t("Akışı yenile"),
                     false,
                 );
             }

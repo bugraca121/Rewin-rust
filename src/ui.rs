@@ -124,6 +124,8 @@ fn bind(h: HWND, k: u32, m: u32) -> bool {
 }
 fn choices(action: Action, s: &crate::app::Settings) -> Menu {
     use crate::app::{BITRATES, FRAME_RATES, HEIGHTS};
+    let lang = s.lang;
+    let t = |k: &str| crate::i18n::t(lang, k).to_owned();
     let (choices, current, y) = match action {
         Fps => (
             FRAME_RATES.iter().map(|f| format!("{f} FPS")).collect(),
@@ -138,13 +140,7 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
         Resolution => (
             HEIGHTS
                 .iter()
-                .map(|h| {
-                    if *h == 0 {
-                        "Doğal çözünürlük".into()
-                    } else {
-                        format!("{h}p")
-                    }
-                })
+                .map(|h| crate::i18n::resolution_label(lang, *h, true))
                 .collect(),
             HEIGHTS.iter().position(|v| *v == s.height),
             459,
@@ -159,11 +155,19 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
                 .position(|p| *p == s.low_preset),
             459,
         ),
+        LangMenu => (
+            crate::i18n::Lang::ALL
+                .iter()
+                .map(|l| l.name().to_owned())
+                .collect(),
+            crate::i18n::Lang::ALL.iter().position(|l| *l == lang),
+            92,
+        ),
         Duration => (
             SECONDS
                 .iter()
-                .map(|n| format!("{n} saniye"))
-                .chain(Some("Özel süre gir…".to_owned()))
+                .map(|n| crate::i18n::seconds(lang, *n))
+                .chain(Some(t("Özel süre gir…")))
                 .collect(),
             Some(
                 SECONDS
@@ -175,13 +179,13 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
         ),
         Monitor => (
             (1..=unsafe { GetSystemMetrics(SM_CMONITORS) }.max(1))
-                .map(|n| format!("Ekran {n}"))
+                .map(|n| crate::i18n::monitor(lang, n as u32))
                 .collect(),
             Some(s.display as usize),
             395,
         ),
         Source(i) => {
-            let mut options = vec!["Kapalı".to_owned(), "Windows varsayılanı".to_owned()];
+            let mut options = vec![t("Kapalı"), t("Windows varsayılanı")];
             options.extend(crate::audio::devices(i == 2));
             let current = match &s.sources[i] {
                 None => Some(0),
@@ -250,7 +254,14 @@ impl View {
                 }
                 13 => {
                     let n = text.parse::<usize>().unwrap_or_default();
-                    ensure!((1..=300).contains(&n), "1 ile 300 arasında bir süre gir.");
+                    ensure!(
+                        (1..=300).contains(&n),
+                        "{}",
+                        crate::i18n::t(
+                            self.model.settings.lang,
+                            "1 ile 300 arasında bir süre gir."
+                        )
+                    );
                     p.numeric = None;
                     self.model.settings.seconds = n;
                     self.model.configure(false)?;
@@ -281,14 +292,17 @@ impl View {
             }
             if !bind(h, k, mods) {
                 bind(h, s.key, s.modifiers);
-                bail!("Bu kısayol kullanımda. Başka bir tuş seç.");
+                bail!(
+                    "{}",
+                    crate::i18n::t(s.lang, "Bu kısayol kullanımda. Başka bir tuş seç.")
+                );
             }
             s.key = k;
             s.modifiers = mods;
             p.shortcut = key_name(k, mods);
+            let msg = crate::i18n::new_hotkey(s.lang, &p.shortcut);
             self.model.save()?;
-            self.model
-                .tell(format!("Yeni klip tuşu   {}", p.shortcut), false);
+            self.model.tell(msg, false);
         }
         Ok(())
     }
@@ -349,39 +363,39 @@ impl View {
                 match a {
                     Quality => {
                         let s = &m.settings;
+                        let lang = s.lang;
                         if s.profile == crate::app::Profile::LowGpu {
                             menu.choices = crate::app::LowPreset::ALL
                                 .iter()
                                 .map(|p| p.label().to_owned())
-                                .chain(Some("Standart moda geç".into()))
+                                .chain(Some(crate::i18n::t(lang, "Standart moda geç").to_owned()))
                                 .collect();
                             menu.current = crate::app::LowPreset::ALL
                                 .iter()
                                 .position(|p| *p == s.low_preset);
                         } else {
-                            let resolution = if s.height == 0 {
-                                "Doğal".into()
-                            } else {
-                                format!("{}p", s.height)
-                            };
-                            menu.choices = vec![
-                                format!("Çözünürlük    ·    {resolution}"),
-                                format!("Kare hızı    ·    {} FPS", s.fps),
-                                format!("Bit hızı    ·    {} Mbps", s.rate),
-                                "Düşük GPU Modu'na geç".into(),
-                            ];
+                            let resolution = crate::i18n::resolution_label(lang, s.height, false);
+                            menu.choices =
+                                crate::i18n::quality_menu_items(lang, &resolution, s.fps, s.rate);
                         }
                     }
                     Account => {
+                        let lang = m.settings.lang;
                         menu.x = 778;
                         menu.y = 90;
-                        menu.choices = vec!["Profilim".into(), "Çıkış yap".into()]
+                        menu.choices = vec![
+                            crate::i18n::t(lang, "Profilim").into(),
+                            crate::i18n::t(lang, "Çıkış yap").into(),
+                        ]
                     }
                     GameFilter => {
+                        let lang = m.settings.lang;
                         menu.x = 723;
                         menu.y = 172;
-                        menu.choices.push("Tüm oyunlar".into());
-                        menu.choices.extend(lib.games.iter().cloned());
+                        menu.choices
+                            .push(crate::i18n::t(lang, "Tüm oyunlar").into());
+                        menu.choices
+                            .extend(lib.games.iter().map(|g| crate::i18n::t(lang, g).to_owned()));
                         menu.current = Some(
                             lib.game
                                 .as_ref()
@@ -390,22 +404,27 @@ impl View {
                         );
                     }
                     Sort => {
+                        let lang = m.settings.lang;
                         menu.x = 869;
                         menu.y = 172;
                         menu.choices = crate::library::SORTS
                             .iter()
-                            .map(|s| s.to_string())
+                            .map(|s| crate::i18n::t(lang, s).to_string())
                             .collect();
                         menu.current = Some(lib.sort)
                     }
                     Card(idx) => {
+                        let lang = m.settings.lang;
                         let Some(pos) = lib.visible().position(|i| i == idx) else {
                             return Ok(());
                         };
                         menu.x = 290 + (pos % 3) as i32 * 267;
                         menu.y = 226 + (pos / 3) as i32 * 223 - lib.scroll % 223;
                         menu.file = Some(m.recent[idx].path.clone());
-                        menu.choices = vec!["Paylaş".into(), "Klasörde göster".into()];
+                        menu.choices = vec![
+                            crate::i18n::t(lang, "Paylaş").into(),
+                            crate::i18n::t(lang, "Klasörde göster").into(),
+                        ];
                     }
                     _ => unreachable!(),
                 }
@@ -538,7 +557,11 @@ impl View {
                 return Ok(());
             }
             Desktop => {
-                ensure!(m.elapsed().is_none(), "Önce tam kaydı bitir.");
+                ensure!(
+                    m.elapsed().is_none(),
+                    "{}",
+                    crate::i18n::t(m.settings.lang, "Önce tam kaydı bitir.")
+                );
                 m.settings.desktop = !m.settings.desktop;
                 restart = !m.settings.desktop;
             }
@@ -552,7 +575,11 @@ impl View {
             ProfileMode(profile) => {
                 ensure!(
                     m.elapsed().is_none(),
-                    "Profili değiştirmek için önce tam kaydı bitir."
+                    "{}",
+                    crate::i18n::t(
+                        m.settings.lang,
+                        "Profili değiştirmek için önce tam kaydı bitir."
+                    )
                 );
                 if m.settings.profile == profile {
                     return Ok(());
@@ -563,16 +590,24 @@ impl View {
             EnableLowGpu => {
                 ensure!(
                     m.elapsed().is_none(),
-                    "Profili değiştirmek için önce tam kaydı bitir."
+                    "{}",
+                    crate::i18n::t(
+                        m.settings.lang,
+                        "Profili değiştirmek için önce tam kaydı bitir."
+                    )
                 );
                 m.settings.profile = crate::app::Profile::LowGpu;
                 restart = true;
             }
             DismissLowGpuHint => return m.dismiss_low_gpu_hint(),
-            Fps | Rate | Duration | Resolution | LowPresetMenu | Monitor | Source(_) => {
+            Fps | Rate | Duration | Resolution | LowPresetMenu | LangMenu | Monitor | Source(_) => {
                 ensure!(
-                    m.elapsed().is_none() || a == Duration,
-                    "Görüntü ve ses aygıtlarını değiştirmek için tam kaydı bitir."
+                    m.elapsed().is_none() || matches!(a, Duration | LangMenu),
+                    "{}",
+                    crate::i18n::t(
+                        m.settings.lang,
+                        "Görüntü ve ses aygıtlarını değiştirmek için tam kaydı bitir."
+                    )
                 );
                 p.menu = Some(choices(a, &m.settings));
                 return Ok(());
@@ -599,7 +634,11 @@ impl View {
                     Quality => {
                         ensure!(
                             m.elapsed().is_none(),
-                            "Görüntü ayarlarını değiştirmek için tam kaydı bitir."
+                            "{}",
+                            crate::i18n::t(
+                                m.settings.lang,
+                                "Görüntü ayarlarını değiştirmek için tam kaydı bitir."
+                            )
                         );
                         if m.settings.profile == crate::app::Profile::LowGpu {
                             if i < crate::app::LowPreset::ALL.len() {
@@ -638,10 +677,14 @@ impl View {
                         if menu.action == Sort {
                             lib.sort = i
                         } else {
-                            lib.game = (i > 0).then(|| menu.choices[i].clone())
+                            lib.game = (i > 0).then(|| lib.games[i - 1].clone())
                         }
                         lib.reset(&m.recent);
                         return Ok(());
+                    }
+                    LangMenu => {
+                        m.settings.lang = crate::i18n::Lang::ALL[i];
+                        return m.save();
                     }
                     Card(_) => {
                         let path = menu.file.context("Video bulunamadı.")?;
@@ -659,7 +702,11 @@ impl View {
                     _ => (),
                 }
                 restart = menu.action != Duration;
-                ensure!(!restart || m.elapsed().is_none(), "Önce tam kaydı bitir.");
+                ensure!(
+                    !restart || m.elapsed().is_none(),
+                    "{}",
+                    crate::i18n::t(m.settings.lang, "Önce tam kaydı bitir.")
+                );
                 let s = &mut m.settings;
                 match menu.action {
                     Fps => s.fps = crate::app::FRAME_RATES[i],
@@ -682,7 +729,11 @@ impl View {
                             _ => Some(menu.choices[i].clone()),
                         };
                         if k < 2 && name.is_some() {
-                            ensure!(s.sources[1 - k] != name, "Bu çıkış zaten seçili.");
+                            ensure!(
+                                s.sources[1 - k] != name,
+                                "{}",
+                                crate::i18n::t(s.lang, "Bu çıkış zaten seçili.")
+                            );
                         }
                         s.sources[k] = name;
                     }
@@ -699,15 +750,16 @@ impl View {
     }
     fn sync_tray(&mut self, h: HWND) {
         let m = &mut self.model;
+        let lang = m.settings.lang;
         let tip = format!(
             "Rewin  •  {}{}",
             m.title(),
             if m.elapsed().is_some() {
-                "  •  Kayıtta"
+                format!("  •  {}", crate::i18n::t(lang, "Kayıtta"))
             } else if m.cap.is_some() {
-                "  •  Tampon açık"
+                format!("  •  {}", crate::i18n::t(lang, "Tampon açık"))
             } else {
-                ""
+                String::new()
             }
         );
         if self.tooltip != tip || m.notice {
@@ -824,11 +876,15 @@ fn invoke(h: HWND, a: Action) {
                 return;
             }
             Social(crate::social::Act::Delete(_)) => {
+                let lang = with_view(|v| v.model.settings.lang).unwrap_or_default();
                 if MessageBoxW(
                     h,
-                    wide("Paylaşım ve yorumları Rewin'den kaldırılsın mı? YouTube'daki video ve bilgisayarındaki klip korunur.")
-                        .as_ptr(),
-                    wide("Rewin • Topluluk").as_ptr(),
+                    wide(crate::i18n::t(
+                        lang,
+                        "Paylaşım ve yorumları Rewin'den kaldırılsın mı? YouTube'daki video ve bilgisayarındaki klip korunur.",
+                    ))
+                    .as_ptr(),
+                    wide(crate::i18n::t(lang, "Rewin • Topluluk")).as_ptr(),
                     MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
                 ) != IDYES
                 {
@@ -836,15 +892,20 @@ fn invoke(h: HWND, a: Action) {
                 }
             }
             Cs => {
-                let msg = if with_view(|v| v.model.cs_enabled).unwrap_or(false) {
-                    "Rewin'in CS2 bağlantı dosyası kaldırılsın mı?"
-                } else {
-                    "CS2 ayar klasörüne gamestate_integration_rewin.cfg eklensin mi?\n\nCS2 maç istatistiklerini bu bilgisayardaki Rewin'e iletir. Otomatik klipler için oyun algılama açık olmalı."
-                };
+                let (enabled, lang) =
+                    with_view(|v| (v.model.cs_enabled, v.model.settings.lang)).unwrap_or_default();
+                let msg = crate::i18n::t(
+                    lang,
+                    if enabled {
+                        "Rewin'in CS2 bağlantı dosyası kaldırılsın mı?"
+                    } else {
+                        "CS2 ayar klasörüne gamestate_integration_rewin.cfg eklensin mi?\n\nCS2 maç istatistiklerini bu bilgisayardaki Rewin'e iletir. Otomatik klipler için oyun algılama açık olmalı."
+                    },
+                );
                 if MessageBoxW(
                     h,
                     wide(msg).as_ptr(),
-                    wide("Rewin • CS2").as_ptr(),
+                    wide(crate::i18n::t(lang, "Rewin • CS2")).as_ptr(),
                     MB_YESNO | MB_ICONINFORMATION,
                 ) != IDYES
                 {
@@ -882,29 +943,38 @@ fn menu(h: HWND) {
     unsafe {
         let popup = CreatePopupMenu();
 
-        let (clip, recording, record_key) = with_view(|v| {
+        let (clip, recording, record_key, lang) = with_view(|v| {
+            let lang = v.model.settings.lang;
             (
-                format!("Son {} sn\t{}", v.model.settings.seconds, v.panel.shortcut),
+                format!(
+                    "{}\t{}",
+                    crate::i18n::last_seconds(lang, v.model.settings.seconds),
+                    v.panel.shortcut
+                ),
                 v.model.elapsed().is_some(),
                 v.panel.record_key.clone(),
+                lang,
             )
         })
         .unwrap_or_default();
         let record = format!(
             "{}\t{}",
-            if recording {
-                "Kaydı bitir"
-            } else {
-                "Tam kayıt"
-            },
+            crate::i18n::t(
+                lang,
+                if recording {
+                    "Kaydı bitir"
+                } else {
+                    "Tam kayıt"
+                }
+            ),
             record_key
         );
         for (id, label) in [
-            (1, "Rewin'i aç"),
+            (1, crate::i18n::t(lang, "Rewin'i aç")),
             (2, clip.as_str()),
             (4, record.as_str()),
-            (6, "Klasörü aç"),
-            (7, "Rewin'den çık"),
+            (6, crate::i18n::t(lang, "Klasörü aç")),
+            (7, crate::i18n::t(lang, "Rewin'den çık")),
         ] {
             if id == 2 || id == 7 {
                 AppendMenuW(popup, MF_SEPARATOR, 0, null());
@@ -1134,8 +1204,11 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESU
                 with_view(|v| {
                     v.panel.listen = false;
                     if w == 3 {
-                        v.model
-                            .tell("Ctrl + F10 tam kayda ayrıldı. Farklı bir tuş seç.", true);
+                        let msg = crate::i18n::t(
+                            v.model.settings.lang,
+                            "Ctrl + F10 tam kayda ayrıldı. Farklı bir tuş seç.",
+                        );
+                        v.model.tell(msg, true);
                     }
                 });
                 InvalidateRect(h, null(), 0);
@@ -1294,10 +1367,8 @@ pub fn run() -> Result<()> {
             model.tell("Ctrl + F10 başka bir uygulamada kullanılıyor.", true);
         }
         if !bind(hwnd, model.settings.key, model.settings.modifiers) {
-            model.tell(
-                format!("{} kullanımda. Yeni bir klip tuşu seç.", panel.shortcut),
-                true,
-            );
+            let msg = crate::i18n::hotkey_in_use(model.settings.lang, &panel.shortcut);
+            model.tell(msg, true);
         }
         model.tick();
         let taskbar = RegisterWindowMessageW(wide("TaskbarCreated").as_ptr());
