@@ -1,0 +1,13 @@
+Rewin  •  Windows 11 x64  •  Beta
+
+Klip ve kayıt için H.264 NVENC destekli NVIDIA ekran kartı ve uyumlu sürücü gerekir. Kurulum, kayıt bileşenini (FFmpeg 9.0.2 Essentials, yaklaşık 115 MB) gyan.dev üzerinden indirir ve doğrular. Geçici dosyalar için en az 600 MB boş alan önerilir. Kurulum için yönetici izni gerekmez.
+
+Rewin’i açınca ne olur?
+
+İlk kullanımda masaüstü görüntüsü ve sistem sesi son 30 saniyelik klip için geçici olarak tutulur. Mikrofon varsayılan olarak kapalıdır. Yalnızca oyunlarda kayıt için sol menüden masaüstü yakalamayı kapat. Çarpı uygulamayı sistem tepsisine gizler, yakalamayı durdurmaz. Tamamen kapatmak için Rewin’den çık seçeneğini kullan.
+
+Önceki kurulumdaki ayarlar korunur. Yerel klip almak için üyelik gerekmez. Toplulukta paylaştığın klipleri bütün üyeler görebilir. Liste dışı YouTube videosunu bağlantıya erişen herkes izleyebilir.
+
+Doğrudan YouTube yüklemesi şu anda Google test hesaplarıyla sınırlıdır. Diğer kullanıcılar YouTube Studio’dan yükleyip bağlantı ekleyebilir. Uygulama içi YouTube oynatımı için Microsoft Edge WebView2 gerekir.
+
+Kurulumu başlatmadan önce açık Rewin varsa kaydı bitirip sistem tepsisinden çık.

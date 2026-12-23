@@ -1,0 +1,20 @@
+Rewin Beta  •  Gizlilik ve veri kullanımı
+
+Kayıt
+Rewin, oyun algılama için çalışan uygulamaları ve etkin pencereyi kontrol eder. Ekran ve seçtiğin ses kaynakları bilgisayarında işlenir. Masaüstü açıkken kişisel bildirimler ve konuşmalar da kayda girebilir. Ayarlar, geçici kayıtlar ve yerel oturum bilgileri %LOCALAPPDATA%\Rewin altında tutulur. Kaydedilen MP4 dosyalarını Klasörü aç düğmesinden bulabilirsin. Eleme işaretleri aynı klasördeki .rewin dizinindedir.
+
+Topluluk
+Hesap ve sosyal özellikler için Supabase kullanılır. Kullanıcı adı, kimlik doğrulama bilgileri, paylaşımlar, beğeniler, yorumlar ve takip ilişkileri bu hizmette işlenir. Yeni hesap açılırken kötüye kullanımı sınırlamak için IP adresinin özeti kullanılır. Diğer üyeler profilini, paylaşımlarını ve yorumlarını görebilir.
+
+YouTube
+Rewin YouTube API hizmetlerini kullanır. Google hesabını bağladığında yalnızca video yükleme izni istenir. Google izin kodu ve yenileme isteği Rewin’in Supabase işlevinden geçer. İşlev bu verileri uygulama veritabanına kaydetmez. Yenileme izni bu bilgisayarda Windows kullanıcı hesabınla şifrelenir.
+
+Yüklemeyi onayladığında orijinal video, başlık, açıklama ve görünürlük seçimin doğrudan YouTube’a gider. Rewin’de paylaşmayı seçtiğinde video kimliği, başlığı, süre ve varsa eleme işaretleri topluluğa eklenir. Liste dışı bağlantı başkalarına iletilebilir. Kapaklar ve oynatıcı Google hizmetlerine bağlanır. Bu hizmetler IP adresi ve oynatıcı bilgilerini işleyebilir.
+
+Kontrol ve silme
+Profilim üzerinden YouTube bağlantısını kesebilir veya https://myaccount.google.com/connections adresinden erişimi iptal edebilirsin. Rewin’den çıkış yapmak YouTube iznini iptal etmez. Topluluk gönderilerini Profilim üzerinden, YouTube videolarını YouTube Studio üzerinden ayrı ayrı kaldır. Uygulamayı kaldırmak klipleri, yerel ayarları veya çevrimiçi hesabı silmez. Paylaşılan bilgisayarda kaldırmadan önce YouTube bağlantısını kesip Rewin hesabından çık. Kişisel veriler veya hesap silme talepleri için Google izin ekranındaki Rewin destek adresini kullan.
+
+YouTube Hizmet Şartları  https://www.youtube.com/t/terms
+Google Gizlilik Politikası  https://policies.google.com/privacy
+Google API Hizmetleri Kullanıcı Verileri Politikası  https://developers.google.com/terms/api-services-user-data-policy
+Supabase Gizlilik Politikası  https://supabase.com/privacy
