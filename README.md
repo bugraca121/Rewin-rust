@@ -20,13 +20,17 @@
 </p>
 
 <p align="center">
+  <a href="https://bugraca121.github.io/Rewin-rust/"><strong>🌐 Website</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.0-beta/Rewin-0.9.0-Windows-x64-Setup.exe"><strong>⬇ Download Installer (Beta)</strong></a>
   &nbsp;·&nbsp;
   <a href="GUIDE.md">User Guide</a>
   &nbsp;·&nbsp;
   <a href="#build-from-source">Build from Source</a>
   &nbsp;·&nbsp;
-  <a href="PRIVACY.md">Privacy</a>
+  <a href="https://bugraca121.github.io/Rewin-rust/privacy.html">Privacy</a>
+  &nbsp;·&nbsp;
+  <a href="https://bugraca121.github.io/Rewin-rust/terms.html">Terms</a>
   &nbsp;·&nbsp;
   <a href="SECURITY.md">Security</a>
   &nbsp;·&nbsp;
@@ -195,6 +199,7 @@ Source builds run in **local-only mode** out of the box—the official beta back
 | [`cloud/`](cloud/README.md) | Supabase SQL schema (`rewin.sql`), Edge Functions (`register.ts`, `youtube.ts`), and automated tests |
 | [`release/`](release/README.md) | Inno Setup script (`Rewin.iss`), build script (`build.ps1`), and third-party license/release notes |
 | [`tests/`](tests/README.md) | Integration tests |
+| [`docs/`](docs/) | Static GitHub Pages site (homepage, Privacy Policy, Terms of Service) |
 | [`GUIDE.md`](GUIDE.md) · [`KILAVUZ.md`](KILAVUZ.md) | Full user & developer guide (English & Turkish) |
 | [`PRIVACY.md`](PRIVACY.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md) | Privacy policy, security model, and release history |
 

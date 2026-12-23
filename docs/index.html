@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rewin — Lightweight Game Clipping &amp; Screen Recording for Windows</title>
+  <meta name="description" content="Rewin is an open-source, native Windows 11 game clipper and screen recorder built in Rust with direct NVIDIA NVENC capture, a 1-second disk ring buffer, CS2 kill markers, mic denoising, and optional YouTube sharing." />
+  <meta property="og:title" content="Rewin — Lightweight Game Clipping for Windows" />
+  <meta property="og:description" content="Save the last 30 seconds of gameplay with one hotkey. Native Rust/Win32, direct NVENC, 0BSD open source." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bugraca121.github.io/Rewin-rust/" />
+  <meta property="og:image" content="https://bugraca121.github.io/Rewin-rust/assets/banner.svg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="./index.html">
+        <img src="./assets/icon.svg" alt="Rewin logo" width="30" height="30" />
+        <span>Rewin</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html" class="active">Home</a>
+        <a href="#features">Features</a>
+        <a href="#youtube-data">YouTube API</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/bugraca121/Rewin-rust">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="pill">v0.9.0 Beta · Windows 11 x64 · 0BSD Open Source</span>
+      <h1>Save the last 30 seconds of gameplay with one hotkey.</h1>
+      <p class="lead">
+        Rewin is a lightweight, native Win32 replay buffer, full-session screen recorder, clip library,
+        and optional community client written in Rust — designed for low RAM/CPU overhead and crisp NVENC video.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.0-beta/Rewin-0.9.0-Windows-x64-Setup.exe">
+          Download Installer (Beta)
+        </a>
+        <a class="btn" href="https://github.com/bugraca121/Rewin-rust">View Source on GitHub</a>
+        <a class="btn" href="https://github.com/bugraca121/Rewin-rust/blob/main/GUIDE.md">User Guide</a>
+      </div>
+      <div class="banner-frame">
+        <img src="./assets/banner.svg" alt="Rewin replay ring buffer overview banner" width="1280" height="360" />
+      </div>
+    </section>
+
+    <section class="block" id="features">
+      <h2>Built to stay out of your game's way</h2>
+      <p class="section-lead">No Electron runtime, no forced account, and no re-encoding when saving a clip.</p>
+      <div class="grid">
+        <article class="card">
+          <h3><span class="dot dot-orange"></span>Direct NVENC Capture</h3>
+          <p>Uses DXGI Desktop Duplication (<code>ddagrab</code>) directly into <code>h264_nvenc</code> at native resolution with low-latency tuning.</p>
+        </article>
+        <article class="card">
+          <h3><span class="dot dot-green"></span>1-Second Disk Ring Buffer</h3>
+          <p>Stores encoded MPEG-TS chunks on disk (up to 300 seconds) so memory usage stays bounded. Pressing <code>F8</code> remuxes chunks to MP4 instantly.</p>
+        </article>
+        <article class="card">
+          <h3><span class="dot dot-orange"></span>Audio &amp; Mic Denoising</h3>
+          <p>Captures system/game audio, a second output device, and your mic (0–200% gain) with built-in WebRTC and RNNoise microphone suppression.</p>
+        </article>
+        <article class="card">
+          <h3><span class="dot dot-green"></span>47 Games + CS2 Markers</h3>
+          <p>Auto-detects 47 built-in games (plus custom <code>.exe</code> entries) with optional local CS2 Game State Integration elimination markers.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="controls">
+      <h2>Default Controls &amp; Requirements</h2>
+      <p class="section-lead">Requires Windows 11 x64 (<code>10.0.22000+</code>) and an H.264 NVENC-capable NVIDIA GPU. Setup automatically downloads and SHA-256 verifies FFmpeg 9.0.2 Essentials (~115 MB).</p>
+      <table class="key-table">
+        <thead>
+          <tr>
+            <th>Shortcut / Control</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>F8</code> <em>(customizable)</em></td>
+            <td>Save the last N seconds (default 30 s, range 1–300 s) as an MP4 clip.</td>
+          </tr>
+          <tr>
+            <td><code>Ctrl + F10</code></td>
+            <td>Start or stop a full-session recording (replay clips continue working).</td>
+          </tr>
+          <tr>
+            <td><code>Close (×)</code> / <code>Esc</code></td>
+            <td>Hide to the system tray while capture and hotkeys keep running.</td>
+          </tr>
+          <tr>
+            <td><code>Tray → Quit Rewin</code></td>
+            <td>Finalize any active full recording and exit completely.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="block" id="youtube-data">
+      <div class="callout">
+        <h2>Optional YouTube Integration &amp; User Data</h2>
+        <p>
+          Local recording requires <strong>no account</strong> and never sends video or audio over the network.
+          If you opt into direct YouTube uploads from Rewin, the app requests <strong>only</strong> the
+          <code>https://www.googleapis.com/auth/youtube.upload</code> permission so it can upload clips you explicitly select
+          to your own YouTube channel (Unlisted, Public, or Private).
+        </p>
+        <p>
+          Rewin does <strong>not</strong> read, list, edit, or delete your existing YouTube videos, playlists, or account details.
+          Your Google refresh token is encrypted locally with Windows DPAPI and is never stored in Rewin's database.
+          Read our full <a href="./privacy.html">Privacy Policy</a> (including Google API Limited Use disclosures) and
+          <a href="./terms.html">Terms of Service</a>.
+        </p>
+        <p>
+          Note: Direct OAuth upload is currently in beta testing while Google OAuth verification is prepared; anyone can also
+          upload via YouTube Studio and paste a link into Rewin. The v0.9.0 Beta desktop UI is currently in Turkish.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Rewin · Open-source under <a href="https://github.com/bugraca121/Rewin-rust/blob/main/LICENSE">0BSD License</a></span>
+      <div class="footer-links">
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/bugraca121/Rewin-rust">GitHub</a>
+        <a href="mailto:bugraungor32@gmail.com">bugraungor32@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,8 +1,8 @@
 # Privacy & Data Handling
 
-> **Turkish companion:** [release/GIZLILIK.txt](release/GIZLILIK.txt)
+> **Live web version:** [bugraca121.github.io/Rewin-rust/privacy.html](https://bugraca121.github.io/Rewin-rust/privacy.html) · [Terms of Service](https://bugraca121.github.io/Rewin-rust/terms.html) · **Turkish companion:** [release/GIZLILIK.txt](release/GIZLILIK.txt)
 
-This document explains what data Rewin processes locally and when you opt into online community or YouTube features.
+This document explains what data Rewin processes locally and when you opt into online community or YouTube features. Contact: `bugraungor32@gmail.com`.
 
 ## Local Recording
 
@@ -34,7 +34,11 @@ This document explains what data Rewin processes locally and when you opt into o
 - **Disconnect YouTube:** Go to **Community → My Profile → Disconnect** inside Rewin, and optionally revoke access at [Google Connections](https://myaccount.google.com/connections). Signing out of Rewin does **not** revoke YouTube access.
 - **Delete clips & posts:** Remove community posts from **My Profile**. Manage or delete the underlying video in **YouTube Studio**. Local MP4 files stay on your disk until you delete them.
 - **Uninstall:** Uninstalling Rewin leaves your saved clips, settings, and online account intact. On shared PCs, disconnect YouTube and sign out before uninstalling.
-- **Data / account deletion requests:** Use the support email listed on the Google OAuth consent screen.
+- **Data / account deletion requests:** Email `bugraungor32@gmail.com` with your Rewin username.
+
+## Google API Services User Data Policy — Limited Use Disclosure
+
+Rewin's use and transfer to any other app of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## Third-Party Policies
 

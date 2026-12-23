@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Rewin</title>
+  <meta name="description" content="How Rewin handles local recordings, optional community accounts, and YouTube API user data, including Google API Services Limited Use compliance." />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="./index.html">
+        <img src="./assets/icon.svg" alt="Rewin logo" width="30" height="30" />
+        <span>Rewin</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html">Home</a>
+        <a href="./privacy.html" class="active">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/bugraca121/Rewin-rust">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap doc">
+    <span class="pill">Privacy &amp; Data Handling</span>
+    <h1>Rewin Privacy Policy</h1>
+    <p class="meta">Effective date: December 23, 2026 · Contact: <a href="mailto:bugraungor32@gmail.com">bugraungor32@gmail.com</a></p>
+
+    <p>
+      This Privacy Policy explains what information the <strong>Rewin</strong> Windows desktop application
+      (hosted at <a href="https://bugraca121.github.io/Rewin-rust/">bugraca121.github.io/Rewin-rust</a>)
+      processes locally on your computer and when you choose to use optional online community or YouTube features.
+    </p>
+
+    <h2>1. Local Recording (No Account Required)</h2>
+    <ul>
+      <li>Rewin checks running applications and the active foreground window locally solely to detect recognized games and automate game-only capture.</li>
+      <li>Screen capture (<code>ddagrab</code> / <code>h264_nvenc</code>) and audio capture (<code>CPAL</code> with optional local microphone noise suppression) run entirely on your PC.</li>
+      <li>When <strong>Desktop</strong> capture is enabled, notifications, cursor movement, other visible windows, and enabled audio sources are included in your rolling buffer. The <strong>microphone is off by default</strong>.</li>
+      <li>Configuration (<code>settings.json</code>), capture diagnostics (<code>last-error.txt</code>), temporary 1-second MPEG-TS ring buffer chunks (<code>ring-*</code>), and local session files are stored in <code>%LOCALAPPDATA%\Rewin\</code>.</li>
+      <li>Saved MP4 clips default to <code>Videos\Rewin\</code>, with elimination markers stored in an adjacent <code>.rewin\</code> folder.</li>
+      <li>Local clipping works completely offline and does not upload your recordings or telemetry to any server.</li>
+    </ul>
+
+    <h2>2. Optional Community Features</h2>
+    <p>
+      If you voluntarily create an account in Rewin's <strong>Community</strong> tab, account and social features are powered by
+      <strong>Supabase</strong> (or your own instance if you compile from source):
+    </p>
+    <ul>
+      <li>Data stored for community members includes your chosen username, authentication credentials, shared posts (YouTube video ID, title, duration, and optional kill markers), likes, comments, and follow relationships.</li>
+      <li>During registration, a <strong>SHA-256 hash of the client IP address</strong> is checked against a server-side rate-limit quota (<code>rewin_signup_allowed</code>) to prevent abuse.</li>
+      <li>Other community members can see your profile, shared clips, and comments.</li>
+    </ul>
+
+    <h2>3. Google &amp; YouTube API User Data</h2>
+    <p>
+      Rewin uses <strong>YouTube API Services</strong> (YouTube Data API v3) only when you explicitly connect your Google account
+      for direct clip uploading or when you choose to play/share YouTube clips:
+    </p>
+    <ul>
+      <li><strong>Scope requested:</strong> Rewin requests <strong>only</strong> the <code>https://www.googleapis.com/auth/youtube.upload</code> scope.</li>
+      <li><strong>How data is used:</strong> This permission is used exclusively to upload MP4 video files that you explicitly choose to upload from your computer to your own YouTube channel, using the title, optional description, and visibility (<em>Unlisted</em>, <em>Public</em>, or <em>Private</em>) you select.</li>
+      <li><strong>What is NOT accessed:</strong> Rewin does not read, list, download, modify, or delete your existing YouTube videos, playlists, subscriptions, watch history, comments, Gmail, Google Drive, or other Google account data.</li>
+      <li><strong>No database storage of OAuth tokens:</strong> Rewin uses Google's native desktop OAuth 2.0 flow with PKCE and an ephemeral loopback redirect (<code>127.0.0.1</code>). During linking and token refresh, the authorization code or refresh token passes through the <code>rewin-youtube-token</code> Supabase Edge Function solely to complete the exchange with Google using the confidential client secret. The Edge Function responds with <code>Cache-Control: no-store</code> and <strong>does not log or persist</strong> OAuth tokens or authorization codes in the database.</li>
+      <li><strong>Local encrypted storage:</strong> Your Google refresh token and pending resumable upload state are encrypted on your computer with <strong>Windows DPAPI</strong> (bound to your Windows user account) and scoped to your Rewin account.</li>
+      <li><strong>Direct upload &amp; visibility:</strong> Video files stream directly from your computer to YouTube. Rewin does not store copies of newly uploaded MP4s on Supabase. Only when you check <em>Also share on Rewin</em> does Rewin post the resulting YouTube video ID, title, duration, and optional markers to the community feed. <strong>Private</strong> videos are never posted to Rewin. Anyone with an <strong>Unlisted</strong> link can view and share it.</li>
+      <li><strong>Third-party playback:</strong> Thumbnails and the embedded YouTube player inside Microsoft Edge WebView2 connect directly to Google/YouTube services, which may process your IP address and player information under Google's policies.</li>
+      <li><strong>No sale or advertising use:</strong> Rewin does <strong>not</strong> sell, rent, or transfer Google user data to third parties, data brokers, or advertising networks, and does not use Google user data to train machine learning or AI models.</li>
+    </ul>
+
+    <div class="callout">
+      <h3>Google API Services User Data Policy — Limited Use Disclosure</h3>
+      <p>
+        Rewin's use and transfer to any other app of information received from Google APIs will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+        including the <strong>Limited Use</strong> requirements.
+      </p>
+    </div>
+
+    <h2>4. Data Retention, Control &amp; Deletion</h2>
+    <ul>
+      <li><strong>Revoking YouTube access:</strong> Inside Rewin, open <strong>Community → My Profile → Disconnect</strong> to delete the locally stored DPAPI-encrypted token. You can also revoke Rewin's access at any time on Google's <a href="https://myaccount.google.com/connections">Third-party apps &amp; services</a> page. Signing out of your Rewin account does <em>not</em> automatically revoke Google access.</li>
+      <li><strong>Deleting community posts &amp; videos:</strong> You can remove shared posts from Rewin in <strong>My Profile</strong>. Removing a Rewin post does not delete the video from YouTube; manage or delete videos directly in <strong>YouTube Studio</strong>. Local MP4 clips remain on your computer until you delete them.</li>
+      <li><strong>Account &amp; data deletion requests:</strong> To request deletion of your Rewin community account and associated data, email <a href="mailto:bugraungor32@gmail.com">bugraungor32@gmail.com</a> from your contact address with your Rewin username.</li>
+      <li><strong>Uninstalling:</strong> Uninstalling Rewin leaves your saved clips, settings, and online account intact. On shared PCs, disconnect YouTube and sign out before uninstalling.</li>
+    </ul>
+
+    <h2>5. Security</h2>
+    <p>
+      We apply least-privilege OAuth scopes, PKCE loopback redirects, Windows DPAPI encryption for local credentials,
+      Supabase Row Level Security (RLS) policies, and server-side storage for confidential secrets. Source code is publicly
+      auditable at <a href="https://github.com/bugraca121/Rewin-rust">github.com/bugraca121/Rewin-rust</a>.
+      No method of transmission or storage is 100% immune from risk; please report security issues privately following
+      <a href="https://github.com/bugraca121/Rewin-rust/blob/main/SECURITY.md">SECURITY.md</a>.
+    </p>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      Rewin's online community and YouTube integration are not intended for children under 13 (or the minimum age required
+      in your jurisdiction to use YouTube/Google services).
+    </p>
+
+    <h2>7. Changes to This Policy</h2>
+    <p>
+      We may update this Privacy Policy as Rewin evolves. Revisions will be published on this page with an updated effective date.
+    </p>
+
+    <h2>8. Third-Party Policies &amp; Contact</h2>
+    <ul>
+      <li><a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a></li>
+      <li><a href="https://policies.google.com/privacy">Google Privacy Policy</a></li>
+      <li><a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a></li>
+      <li><a href="https://supabase.com/privacy">Supabase Privacy Policy</a></li>
+    </ul>
+    <p>
+      Questions or deletion requests: <a href="mailto:bugraungor32@gmail.com">bugraungor32@gmail.com</a>
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Rewin · Open-source under <a href="https://github.com/bugraca121/Rewin-rust/blob/main/LICENSE">0BSD License</a></span>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/bugraca121/Rewin-rust">GitHub</a>
+        <a href="mailto:bugraungor32@gmail.com">bugraungor32@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
