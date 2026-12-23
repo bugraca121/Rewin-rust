@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewin • YouTube</title>
+<style>
+*{box-sizing:border-box}
+body {margin:0;background:#111216;color:#f6f6fa;font:15px "Segoe UI",sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:20px;padding:22px 26px;height:100vh;overflow:hidden}
+main{min-width:0}#frame{width:100%;aspect-ratio:16/9;background:black}iframe{display:block;width:100%;height:100%;border:0}
+aside{display:flex;flex-direction:column;min-height:0;background:#1c1e24;border:1px solid #30333d;border-radius:14px;padding:15px}
+h1{font-size:20px;margin:0 0 14px;padding:3px 0 18px;border-bottom:1px solid #30333d}#list{overflow:auto;scrollbar-width:thin}
+b{color:#ff9b47}h1 b{float:right;font-size:14px;background:#3e2e24;padding:4px 12px;border-radius:14px}
+button{color:inherit;background:none;border:0;cursor:pointer;font:600 15px "Segoe UI";text-align:left}
+.row{width:100%;padding:15px 10px;border-radius:8px}.row b{float:right;font-family:Consolas,monospace}
+.row:hover,.row.active{background:#3e2e24}
+p{color:#b7b9c3;font-size:14px;line-height:1.6}
+#track{height:6px;background:#414450;margin:34px 8px 16px;position:relative;border-radius:3px}
+#progress{height:100%;background:#ff9b47;border-radius:3px;width:0}
+.pin{position:absolute;top:-15px;transform:translateX(-50%);height:23px;width:14px;padding:0}
+.pin:before{content:'';display:block;background:#ff9b47;border:2px solid #111216;border-radius:50%;height:11px;width:11px}
+.pin:hover:before{background:white}#time{font:600 16px Consolas}
+#status{margin:24px 0 0;padding-top:14px;border-top:1px solid #30333d}
+</style>
+<main>
+<div id="frame"><div id="player"></div></div>
+<div id="track"><div id="progress"></div></div>
+<div id="time">00:00</div>
+<p id="status">YouTube yükleniyor…</p>
+</main>
+<aside><h1>Elemeler <b id="count">0</b></h1><div id="list"></div></aside>
+<script>
+const $=id=>document.getElementById(id);
+const [id,payload]=location.hash.substring(1).split(':');
+const marks=JSON.parse(atob(payload));
+const send=msg=>window.chrome?.webview?.postMessage(msg);
+let player,ready=false,timer;
+const clock=sec=>[Math.floor(sec/60),Math.floor(sec%60)].map(n=>String(n).padStart(2,'0')).join(':');
+const label=ms=>clock(ms/1000)+'.'+Math.floor(ms%1000/100);
+const fail=()=>{
+  ready=false; clearInterval(timer);
+  $('status').textContent='YouTube bu videoyu burada oynatamadı. Yukarıdan YouTube’da açmayı deneyebilirsin.';
+  send('error');
+};
+const jump=ms=>{if(ready){player.seekTo(ms/1000,true);player.playVideo()}};
+function draw(){
+ const duration=player.getDuration()||0;
+ $('list').replaceChildren();
+ $('track').querySelectorAll('button').forEach(b=>b.remove());
+ $('count').textContent=marks.reduce((sum,m)=>sum+m[1],0);
+ if(!marks.length)$('list').innerHTML='<p>Bu klipte eleme işareti yok.</p>';
+ marks.forEach(([ms,count],i)=>{
+    const row=document.createElement('button');row.className='row';
+    const stamp=document.createElement('b');stamp.textContent=label(ms);
+    row.append(stamp,count>1?count+' eleme':'Eleme '+(i+1));
+    row.onclick=()=>jump(ms);$('list').append(row);
+    if(duration&&ms<=duration*1000){
+      const pin=document.createElement('button');pin.className='pin';pin.title=label(ms);
+      pin.style.left=ms/(duration*10)+'%';pin.onclick=()=>jump(ms);$('track').append(pin);
+    }
+ });
+}
+function tick(){
+ if(!ready)return;
+ const pos=player.getCurrentTime()||0,dur=player.getDuration()||0;
+ $('time').textContent=clock(pos)+' / '+clock(dur);
+ $('progress').style.width=(dur?Math.min(100,pos*100/dur):0)+'%';
+ document.querySelectorAll('.row').forEach((r,i)=>r.classList.toggle('active', Math.abs(marks[i][0]-pos*1000)<600));
+}
+function onYouTubeIframeAPIReady(){
+ if(!/^[\w-]{11}$/.test(id)) return fail();
+ player=new YT.Player('player',{width:'100%',height:'100%',videoId:id,
+    playerVars:{origin:location.origin,playsinline:1,controls:1},
+    events:{onReady:()=>{
+      ready=true;send('ready');draw();tick();
+      $('status').textContent='YouTube  ·  Oynatmak için videoya, bir elemeye gitmek için işaretine tıkla.';
+    },onError:fail,onStateChange:e=>{
+      clearInterval(timer);if(ready){draw();tick();if(e.data===1)timer=setInterval(tick,300);}
+    }}
+ });
+}
+window.addEventListener('keydown',e=>{if(e.key==='Escape')send('back')});
+setTimeout(()=>{if(!ready)fail()},20000);
+</script>
+<script async src="https://www.youtube.com/iframe_api" onerror="fail()"></script>
+</html>
