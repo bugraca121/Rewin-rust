@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bugraca121/Rewin-rust/releases/tag/v0.9.0-beta">
-    <img src="https://img.shields.io/badge/release-v0.9.0--beta-ff9b47?style=flat-square&labelColor=1c1e24" alt="Release v0.9.0-beta" />
+  <a href="https://github.com/bugraca121/Rewin-rust/releases/tag/v0.9.1-beta">
+    <img src="https://img.shields.io/badge/release-v0.9.1--beta-ff9b47?style=flat-square&labelColor=1c1e24" alt="Release v0.9.1-beta" />
   </a>
   <img src="https://img.shields.io/badge/platform-Windows%2011%20x64-30333d?style=flat-square&labelColor=1c1e24" alt="Windows 11 x64" />
   <img src="https://img.shields.io/badge/built%20with-Rust%202024-d46f3c?style=flat-square&labelColor=1c1e24" alt="Built with Rust 2024" />
@@ -22,7 +22,7 @@
 <p align="center">
   <a href="https://bugraca121.github.io/Rewin-rust/"><strong>🌐 Website</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.0-beta/Rewin-0.9.0-Windows-x64-Setup.exe"><strong>⬇ Download Installer (Beta)</strong></a>
+  <a href="https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.1-beta/Rewin-0.9.1-Windows-x64-Setup.exe"><strong>⬇ Download Installer (Beta)</strong></a>
   &nbsp;·&nbsp;
   <a href="GUIDE.md">User Guide</a>
   &nbsp;·&nbsp;
@@ -41,7 +41,7 @@
 
 ---
 
-> **Beta notice:** The `v0.9.0-beta` installer is **unsigned** and targets Windows 11 x64 with an H.264 NVENC-capable NVIDIA GPU. No account is required for local recording. The desktop UI in `0.9.0 Beta` is currently in **Turkish**; documentation and contributor templates in this repository are in **English** (see [KILAVUZ.md](KILAVUZ.md) for the Turkish manual).
+> **Beta notice:** The `v0.9.1-beta` installer is **unsigned** and targets Windows 11 x64. Standard mode uses an H.264 NVENC-capable NVIDIA GPU; optional **Low-GPU Mode** adds capability-probed encoder fallback (`NVENC → AMF → QSV → x264`). No account is required for local recording. The desktop UI in `0.9.1 Beta` is currently in **Turkish**; documentation and contributor templates in this repository are in **English** (see [KILAVUZ.md](KILAVUZ.md) for the Turkish manual).
 
 ## Why Rewin?
 
@@ -58,6 +58,7 @@ Most clipping apps ship an entire browser runtime just to sit in the system tray
 | Area | What you get |
 | --- | --- |
 | **Instant Replay & Recording** | Automatic ring buffer (`1–300 s`, default `30 s`) saved with **F8** (customizable hotkey). Simultaneous full-session recording with **Ctrl + F10**. Optional clip-on-game-exit. |
+| **Low-GPU Mode (Optional)** | Switch between **Standard** (default, unchanged) and **Low-GPU Mode** (`720p @ 30/60 FPS`, `1080p @ 30 FPS`, H.264 + NV12, `~112 kbps` AAC, `2s` GOP, reduced queues, `NVENC → AMF → QSV → x264` fallback, and throttled tray timers). Includes a dismissible tip on `≤ 4 GB` VRAM GPUs or repeated capture stalls. |
 | **Smart Game Detection** | **47 built-in games** detected automatically by foreground executable, plus a custom `.exe` picker. Game-only mode pauses the encoder when no game is focused. |
 | **CS2 Kill Markers** | Optional [Counter-Strike 2 Game State Integration](src/cs2.rs) (`127.0.0.1:38942/rewin`) automatically clips and timestamps your live eliminations. Add or delete manual markers for any game (stored in `.rewin/` next to videos). |
 | **Multi-Source Audio & Denoising** | Capture system/game audio, a second output device (e.g., voice chat), and your microphone with independent `0–200%` gain controls mixed to stereo AAC (`48 kHz`, `160 kbps`). Built-in microphone noise suppression: **Off**, **Light** (WebRTC via `sonora`), or **RNNoise** (via `nnnoiseless`). |
@@ -89,7 +90,7 @@ flowchart LR
 
 ## Download & Quick Start
 
-1. Download **[Rewin-0.9.0-Windows-x64-Setup.exe](https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.0-beta/Rewin-0.9.0-Windows-x64-Setup.exe)** (`5.2 MB`) from the [v0.9.0-beta release](https://github.com/bugraca121/Rewin-rust/releases/tag/v0.9.0-beta).
+1. Download **[Rewin-0.9.1-Windows-x64-Setup.exe](https://github.com/bugraca121/Rewin-rust/releases/download/v0.9.1-beta/Rewin-0.9.1-Windows-x64-Setup.exe)** from the [v0.9.1-beta release](https://github.com/bugraca121/Rewin-rust/releases/tag/v0.9.1-beta).
 2. Run the installer. It installs per-user (no admin prompt required) and automatically downloads & SHA-256 verifies **FFmpeg 9.0.2 Essentials** (~115 MB).
 3. Launch **Rewin**. Desktop capture + default system audio start buffering immediately for **30 seconds** at native resolution, **60 FPS**, and **14 Mbps**. The microphone starts **off**.
 4. Press **F8** to save a replay clip, or **Ctrl + F10** to start/stop a full recording.
@@ -184,11 +185,8 @@ Source builds run in **local-only mode** out of the box—the official beta back
 - **Direct YouTube upload status:** During beta, direct OAuth uploads are restricted to **Google test users**. Everyone else can upload via **YouTube Studio** and paste the link into Rewin.
 - **Token handling:** When linking Google, only the `youtube.upload` scope is requested. OAuth code exchange and refreshes pass through the Supabase Edge Function without being stored in the database; refresh tokens are encrypted locally via **Windows DPAPI**.
 - **Account recovery:** Usernames are permanent (`3–22` chars: lowercase `a–z`, `0–9`, `_`) and password reset is not yet implemented. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
-- **Integrity:** Release `v0.9.0-beta` is unsigned. Verify the installer against `SHA256SUMS.txt` in the release assets:
-  ```text
-  a93167e61816dea32de4479bc93b57df1b59ca5a82c21b978512747e47d82bcd  Rewin-0.9.0-Windows-x64-Setup.exe
-  ```
-- **Tag note for `v0.9.0-beta`:** The `v0.9.0-beta` git tag was created before the full source commit (`e8fe7ea`). Use the `Rewin-0.9.0-source.zip` release asset or `main` for complete source code.
+- **Integrity:** Release `v0.9.1-beta` is unsigned. Always verify the installer against `SHA256SUMS.txt` attached to the release assets.
+- **Note on `v0.9.0-beta` tag:** The earlier `v0.9.0-beta` git tag predated commit `e8fe7ea`; starting with `v0.9.1-beta`, tags point directly to their complete source commit.
 
 ## Repository Layout
 

@@ -76,6 +76,10 @@ pub enum Action {
     Resolution,
     Duration,
     Hotkey,
+    ProfileMode(crate::app::Profile),
+    LowPresetMenu,
+    EnableLowGpu,
+    DismissLowGpuHint,
     Source(usize),
     Gain(usize, i32),
     MicNoise(crate::denoise::Mode),
@@ -467,16 +471,18 @@ impl Canvas {
         }
         self.block(Area(210, 69, 846, 1), 0, EDGE);
         let s = &app.settings;
-        let height = if s.height == 0 {
-            "Doğal".into()
-        } else {
-            format!("{}p", s.height)
+        let quality_label = match s.profile {
+            crate::app::Profile::Standard => {
+                let height = if s.height == 0 {
+                    "Doğal".into()
+                } else {
+                    format!("{}p", s.height)
+                };
+                format!("{}   /   {} FPS   /   {} Mbps", height, s.fps, s.rate)
+            }
+            crate::app::Profile::LowGpu => format!("Düşük GPU   /   {}", s.low_preset.short()),
         };
-        self.choice(
-            Area(240, 15, 277, 39),
-            Quality,
-            &format!("{}   /   {} FPS   /   {} Mbps", height, s.fps, s.rate),
-        );
+        self.choice(Area(240, 15, 277, 39), Quality, &quality_label);
         let rec = app.elapsed();
         let area = Area(528, 15, 196, 39);
         let hot = self.hit(area, Record);
@@ -999,20 +1005,54 @@ impl Canvas {
             self.block(Area(260, y + i * 72, 746, 1), 0, EDGE);
         }
     }
+    fn compact_row(&self, y: i32, title: &str, desc: &str) {
+        self.text(Area(262, y + 7, 455, 25), title, 15, 600, INK, 0);
+        self.text(Area(262, y + 32, 465, 22), desc, 13, 400, SUB, 0);
+    }
+    fn compact_box(&self, y: i32, n: i32, row_h: i32) {
+        self.panel(Area(240, y, 786, n * row_h), 12, PANEL, EDGE);
+        for i in 1..n {
+            self.block(Area(260, y + i * row_h, 746, 1), 0, EDGE);
+        }
+    }
     fn capture(&mut self, app: &App, p: &Panel) {
+        use crate::app::Profile;
         let s = &app.settings;
+        let low = s.profile == Profile::LowGpu;
         self.heading(
             "Klip ve kayıt",
             "Oyunlarda yakalama otomatik başlar. Görüntü kaynağı seçilen ekranın tamamıdır.",
         );
-        self.box_rows(174, 2);
-        self.row(
-            174,
+        self.compact_box(168, 1, 62);
+        self.compact_row(
+            168,
+            "Performans profili",
+            if low {
+                "Eski/düşük GPU için H.264 + NV12 ve hafif kuyruk ayarları."
+            } else {
+                "Mevcut varsayılan kalite ve manuel çözünürlük/FPS ayarları."
+            },
+        );
+        self.button(
+            Area(749, 180, 122, 38),
+            ProfileMode(Profile::Standard),
+            "Standart",
+            !low,
+        );
+        self.button(
+            Area(881, 180, 122, 38),
+            ProfileMode(Profile::LowGpu),
+            "Düşük GPU",
+            low,
+        );
+        self.compact_box(242, 2, 64);
+        self.compact_row(
+            242,
             "Klip tuşu",
             "Tuşa ya da tuş kombinasyonuna basarak değiştir.",
         );
         self.button(
-            Area(749, 190, 254, 39),
+            Area(749, 255, 254, 38),
             Hotkey,
             if p.listen {
                 "Bir tuşa bas…   Esc iptal"
@@ -1021,66 +1061,104 @@ impl Canvas {
             },
             p.listen,
         );
-        self.row(
-            246,
+        self.compact_row(
+            306,
             "Klip süresi",
             "Elle ve otomatik kaydedilen klipler için 1–300 saniye.",
         );
         if let Some(val) = &p.numeric {
             self.button(
-                Area(749, 262, 254, 39),
+                Area(749, 319, 254, 38),
                 Duration,
                 &format!("{}▏ sn   ·   Enter ile kaydet", val),
                 true,
             );
         } else {
             self.choice(
-                Area(749, 262, 254, 39),
+                Area(749, 319, 254, 38),
                 Duration,
                 &format!("{} saniye", s.seconds),
             );
         }
-        self.box_rows(338, 4);
-        self.row(338, "Ekran", "Oyununu oynadığın monitörü seç.");
-        self.choice(
-            Area(749, 354, 254, 39),
-            Monitor,
-            &format!("Ekran {}", s.display + 1),
-        );
-        self.row(
-            410,
-            "Çözünürlük",
-            "Doğal çözünürlük en az işlemci gücünü kullanır.",
-        );
-        self.choice(
-            Area(749, 426, 254, 39),
-            Resolution,
-            &if s.height == 0 {
-                "Doğal çözünürlük".into()
-            } else {
-                format!("{}p", s.height)
-            },
-        );
-        self.row(
-            482,
-            "Kare hızı",
-            "Yüksek FPS daha fazla GPU gücü gerektirir.",
-        );
-        self.choice(Area(749, 498, 254, 39), Fps, &format!("{} FPS", s.fps));
-        self.row(
-            554,
-            "Video bit hızı",
-            "Daha yüksek değer, daha fazla ayrıntı ve daha büyük dosya.",
-        );
-        self.choice(Area(749, 570, 254, 39), Rate, &format!("{} Mbps", s.rate));
-        self.text(
-            Area(242, 633, 782, 29),
-            "Görüntü ayarını değiştirdiğinde klip geçmişi yeniden dolmaya başlar.",
-            13,
-            400,
-            SUB,
-            0,
-        );
+        if low {
+            self.compact_box(382, 3, 64);
+            self.compact_row(382, "Ekran", "Oyununu oynadığın monitörü seç.");
+            self.choice(
+                Area(749, 395, 254, 38),
+                Monitor,
+                &format!("Ekran {}", s.display + 1),
+            );
+            self.compact_row(
+                446,
+                "Kalite hedefi",
+                "Donanım kodlayıcı yükünü sınırlayan hazır profiller.",
+            );
+            self.choice(Area(749, 459, 254, 38), LowPresetMenu, s.low_preset.label());
+            self.compact_row(
+                510,
+                "Kodlayıcı ve ses",
+                "Otomatik fallback: NVENC → AMF → QSV → x264 · ~112 kbps AAC.",
+            );
+            let enc = app.active_encoder.unwrap_or("Otomatik");
+            self.block(Area(749, 524, 254, 36), 8, FIELD);
+            self.text(
+                Area(749, 524, 254, 36),
+                &format!("{enc}  ·  H.264  ·  NV12"),
+                13,
+                600,
+                GREEN,
+                DT_CENTER,
+            );
+        } else {
+            self.compact_box(382, 4, 64);
+            self.compact_row(382, "Ekran", "Oyununu oynadığın monitörü seç.");
+            self.choice(
+                Area(749, 395, 254, 38),
+                Monitor,
+                &format!("Ekran {}", s.display + 1),
+            );
+            self.compact_row(
+                446,
+                "Çözünürlük",
+                "Doğal çözünürlük en az işlemci gücünü kullanır.",
+            );
+            self.choice(
+                Area(749, 459, 254, 38),
+                Resolution,
+                &if s.height == 0 {
+                    "Doğal çözünürlük".into()
+                } else {
+                    format!("{}p", s.height)
+                },
+            );
+            self.compact_row(
+                510,
+                "Kare hızı",
+                "Yüksek FPS daha fazla GPU gücü gerektirir.",
+            );
+            self.choice(Area(749, 523, 254, 38), Fps, &format!("{} FPS", s.fps));
+            self.compact_row(
+                574,
+                "Video bit hızı",
+                "Daha yüksek değer, daha fazla ayrıntı ve daha büyük dosya.",
+            );
+            self.choice(Area(749, 587, 254, 38), Rate, &format!("{} Mbps", s.rate));
+        }
+        if !low && let Some(hint) = &app.low_gpu_hint {
+            self.panel(Area(240, 642, 786, 28), 7, AMBER, ACCENT);
+            self.text(Area(252, 642, 626, 28), hint, 12, 500, INK, 0);
+            self.button(Area(884, 645, 64, 22), EnableLowGpu, "Aç", true);
+            self.button(Area(954, 645, 66, 22), DismissLowGpuHint, "Kapat", false);
+        } else {
+            self.text(
+                Area(242, 645, 782, 24),
+                "Profil veya görüntü ayarını değiştirdiğinde klip geçmişi yeniden dolmaya başlar.",
+                13,
+                400,
+                SUB,
+                0,
+            );
+        }
     }
     fn sound(&mut self, app: &App) {
         use crate::denoise::Mode;
@@ -1361,9 +1439,15 @@ impl Canvas {
                     "Sessiz kayıt".into()
                 }
             };
+            let enc = app.active_encoder.unwrap_or("NVENC");
+            let mode = if app.settings.profile == crate::app::Profile::LowGpu {
+                format!("{enc} (Düşük GPU)")
+            } else {
+                enc.to_owned()
+            };
             self.text(
                 Area(241, 693, 420, 29),
-                &format!("NVENC   •   H.264   •   {}", sound),
+                &format!("{mode}   •   H.264   •   {sound}"),
                 13,
                 500,
                 if app.audio_ok() { SUB } else { RED },
@@ -1528,6 +1612,29 @@ fn native_navigation() -> anyhow::Result<()> {
                     .all(|hit| hit.0.1 >= 223 && hit.0.1 + hit.0.3 <= 658)
             );
         }
+        // Verify Capture page profile controls and dismissible low-GPU hint hit regions.
+        p.cut = 0;
+        p.collapsed = false;
+        p.page = Page::Capture;
+        app.low_gpu_hint = Some("Düşük VRAM algılandı.".into());
+        let hits = paint(dc, &app, &p, None, 96, icon);
+        let at = |x, y| hits.iter().rev().find(|z| z.contains(x, y)).map(|z| z.1);
+        assert_eq!(
+            at(800, 195),
+            Some(ProfileMode(crate::app::Profile::Standard))
+        );
+        assert_eq!(at(930, 195), Some(ProfileMode(crate::app::Profile::LowGpu)));
+        assert_eq!(at(910, 656), Some(EnableLowGpu));
+        assert_eq!(at(980, 656), Some(DismissLowGpuHint));
+        app.settings.profile = crate::app::Profile::LowGpu;
+        app.low_gpu_hint = None;
+        let low_hits = paint(dc, &app, &p, None, 96, icon);
+        assert!(low_hits.iter().any(|h| h.1 == LowPresetMenu));
+        assert!(
+            !low_hits
+                .iter()
+                .any(|h| h.1 == Resolution || h.1 == Fps || h.1 == Rate)
+        );
         SelectObject(dc, old);
         DeleteObject(bmp);
         DeleteDC(dc);

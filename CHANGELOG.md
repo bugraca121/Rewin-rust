@@ -2,6 +2,30 @@
 
 All notable changes to **Rewin** are documented in this file.
 
+## [v0.9.1-beta] — 2026-12-24
+
+### Added
+- **Selectable Low-GPU Mode (`Standard` default unchanged):**
+  - Added backward-compatible (`#[serde(default)]`) `profile`, `low_preset`, and `low_gpu_tip_dismissed` fields to `Settings`. Existing `settings.json` configs continue running in `Standard` mode with identical FFmpeg arguments.
+  - Added three presets for older/lower-VRAM GPUs: **`720p · 30 FPS · 7 Mbps`** (default), **`720p · 60 FPS · 10 Mbps`**, and **`1080p · 30 FPS · 12 Mbps`**.
+  - Added runtime FFmpeg capability probing (`-encoders`, `-h encoder=...`) executed only when Low-GPU Mode is selected.
+  - Added tuned H.264 + NV12 encoder profiles:
+    - `h264_nvenc`: fastest supported preset (`p1`→`p2`→`hp`→`fast`), `ull`/`ll` tune, `-rc vbr`, `-bf 0`, `-rc-lookahead 0`, `-spatial-aq 0`, `-temporal-aq 0`, `-surfaces 2`, `-delay 0`. Keeps native/equal resolution strictly on the D3D11 GPU surface (no `hwdownload`, no `-pix_fmt nv12` crash on hardware frames).
+    - `h264_amf`: `ultralowlatency`/`lowlatency` usage, `speed` quality/preset, `vbr_peak`, `preanalysis 0`, `vbaq 0`, `-bf 0`.
+    - `h264_qsv`: `veryfast` preset, `look_ahead 0`, `async_depth 1`, `-bf 0`.
+    - `libx264` last-resort fallback: `ultrafast`, `zerolatency`, bounded `-threads`, with an in-app warning banner.
+  - Added vendor-ordered hardware fallback chain (`NVIDIA`: NVENC → QSV → AMF → x264; `AMD`: AMF → QSV → NVENC → x264; `Intel`: QSV → NVENC → AMF → x264) with `750 ms` startup health check, full process cleanup (no orphan `ffmpeg.exe`), and `last-fallback.txt` logging.
+  - Lightweight audio (`112 kbps` AAC), reduced muxing queue (`-max_muxing_queue_size 64`), and `2s` GOP (`FPS × 2`) for fast clip cutting.
+  - Throttled background polling (`WM_TIMER` `250 ms` → `1000 ms` while hidden/minimized) and disabled `16 ms` slide/scroll animations while Low-GPU Mode is enabled.
+  - Added dismissible Low-GPU Mode hint triggered (without forcing) on `≤ 4 GB` dedicated VRAM (read via true 64-bit DXGI `DedicatedVideoMemory`, avoiding WMI's 4 GB overflow) or repeated capture failures/stalls.
+- **GitHub Pages documentation site (`docs/`):** Published live homepage, Privacy Policy (with Google API Limited Use disclosure), and Terms of Service.
+
+### Known Notes
+- On FFmpeg 9.1 (`gyan.dev`) with tested NVIDIA drivers, `scale_d3d11` fails with `0x80070057` on `ddagrab` surfaces (`hwmap=derive_device=cuda` returns `-40`), so scaled Low-GPU presets (`720p` on a `1080p` display) use `hwdownload,format=bgra,scale=...:flags=fast_bilinear:threads=2,format=nv12`. Matching/native presets (`1080p @ 30` on `1080p`) remain zero-copy D3D11.
+- AMF and QSV flags were verified against FFmpeg's encoder help output; live validation on AMD/Intel hardware is still pending.
+- FFmpeg 9.1 moved `-thread_queue_size` from input to muxer output, so `-max_muxing_queue_size 64` is used for broad FFmpeg compatibility.
+- Installer remains unsigned; verify via `SHA256SUMS.txt`. Desktop UI is currently in Turkish.
+
 ## [v0.9.0-beta] — 2026-12-23
 
 First public open-source beta release for **Windows 11 x64** under the **0BSD** license.

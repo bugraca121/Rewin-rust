@@ -1,4 +1,4 @@
-Rewin 0.9.0   |   Windows 11 x64
+Rewin 0.9.1   |   Windows 11 x64
 
 1. Rewin.exe dosyasını çalıştır. Topluluk bölümünde kullanıcı adını ve parolanı gir.
    İlk kez kullanıyorsan Hesap aç, mevcut hesabın varsa Giriş yap düğmesine bas.

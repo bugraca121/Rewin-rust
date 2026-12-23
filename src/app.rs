@@ -19,6 +19,53 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 pub const FRAME_RATES: &[u32] = &[24, 30, 48, 50, 60, 75, 90, 100, 120, 144, 165, 180, 240];
 pub const HEIGHTS: &[u32] = &[0, 360, 480, 540, 720, 900, 1080, 1440, 2160];
 pub const BITRATES: &[u32] = &[4, 6, 8, 10, 12, 14, 16, 18, 22, 25, 32, 40, 50, 60, 80];
+
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Profile {
+    #[default]
+    Standard,
+    LowGpu,
+}
+
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LowPreset {
+    #[default]
+    P720F30,
+    P720F60,
+    P1080F30,
+}
+
+impl LowPreset {
+    pub const ALL: [Self; 3] = [Self::P720F30, Self::P720F60, Self::P1080F30];
+
+    pub fn spec(self) -> (u32, u32, u32, u32) {
+        // (height, fps, target_mbps, maxrate_mbps)
+        match self {
+            Self::P720F30 => (720, 30, 7, 9),
+            Self::P720F60 => (720, 60, 10, 13),
+            Self::P1080F30 => (1080, 30, 12, 16),
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::P720F30 => "720p  ·  30 FPS  ·  7 Mbps",
+            Self::P720F60 => "720p  ·  60 FPS  ·  10 Mbps",
+            Self::P1080F30 => "1080p  ·  30 FPS  ·  12 Mbps",
+        }
+    }
+
+    pub fn short(self) -> &'static str {
+        match self {
+            Self::P720F30 => "720p / 30 FPS",
+            Self::P720F60 => "720p / 60 FPS",
+            Self::P1080F30 => "1080p / 30 FPS",
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Settings {
@@ -36,6 +83,9 @@ pub struct Settings {
     pub display: u32,
     pub extra: Vec<String>,
     pub folder: PathBuf,
+    pub profile: Profile,
+    pub low_preset: LowPreset,
+    pub low_gpu_tip_dismissed: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -62,6 +112,9 @@ impl Default for Settings {
             display: 0,
             extra: Vec::new(),
             folder: videos.join("Rewin"),
+            profile: Profile::Standard,
+            low_preset: LowPreset::P720F30,
+            low_gpu_tip_dismissed: false,
         }
     }
 }
@@ -97,6 +150,9 @@ pub struct App {
     pub message: Option<(String, bool, Instant)>,
     pub notice: bool,
     pub recent: Vec<Recent>,
+    pub active_encoder: Option<&'static str>,
+    pub low_gpu_hint: Option<String>,
+    capture_fails: u32,
 }
 impl App {
     pub fn new() -> Result<Self> {
@@ -131,6 +187,16 @@ impl App {
             settings.fps = 60;
         }
         settings.rate = settings.rate.clamp(4, 80);
+        let gpu = capture::gpu_info();
+        let low_gpu_hint = (settings.profile == Profile::Standard
+            && !settings.low_gpu_tip_dismissed
+            && gpu.is_low_vram())
+        .then(|| {
+            format!(
+                "Düşük VRAM ({:.1} GB) algılandı. İstersen Düşük GPU Modu'nu deneyebilirsin.",
+                gpu.vram_mb as f64 / 1024.0
+            )
+        });
         let (tx, rx) = mpsc::channel();
         let mut app = Self {
             root,
@@ -153,6 +219,9 @@ impl App {
             message: None,
             notice: false,
             recent: vec![],
+            active_encoder: None,
+            low_gpu_hint,
+            capture_fails: 0,
         };
         app.refresh();
         Ok(app)
@@ -222,12 +291,21 @@ impl App {
             "Oyun bekleniyor"
         }
     }
+    pub fn dismiss_low_gpu_hint(&mut self) -> Result<()> {
+        self.low_gpu_hint = None;
+        self.settings.low_gpu_tip_dismissed = true;
+        self.save()
+    }
     pub fn configure(&mut self, restart: bool) -> Result<()> {
+        if self.settings.profile == Profile::LowGpu {
+            self.low_gpu_hint = None;
+        }
         self.save()?;
         if restart {
             self.stop_capture();
             self.ring = Ring::new();
             self.retry = None;
+            self.capture_fails = 0;
         }
         let limit = self.settings.seconds;
         self.ring.limit = limit;
@@ -248,10 +326,15 @@ impl App {
     fn ensure_capture(&mut self) -> Result<()> {
         if self.cap.is_none() {
             let cap = Capture::start(&self.root, &self.settings)?;
+            self.active_encoder = Some(cap.encoder.label());
+            if let Some(warn) = cap.warning.clone() {
+                self.tell(warn, true);
+            }
             self.ring = Ring::new();
             self.ring.limit = self.settings.seconds;
             self.cap = Some(cap);
             self.retry = None;
+            self.capture_fails = 0;
         }
         Ok(())
     }
@@ -457,6 +540,17 @@ impl App {
         {
             self.stop_capture();
             self.retry = Some(Instant::now());
+            self.capture_fails = self.capture_fails.saturating_add(1);
+            if self.capture_fails >= 2
+                && self.settings.profile == Profile::Standard
+                && !self.settings.low_gpu_tip_dismissed
+                && self.low_gpu_hint.is_none()
+            {
+                self.low_gpu_hint = Some(
+                    "Tekrarlayan kare gecikmesi/hatası görüldü. İstersen Düşük GPU Modu'nu dene."
+                        .into(),
+                );
+            }
             let _ = fs::write(self.root.join("last-error.txt"), e.to_string());
             self.tell(e, true);
         }
@@ -692,5 +786,22 @@ mod tests {
         }
         let _ = fs::remove_dir(root);
         outcome
+    }
+
+    #[test]
+    fn settings_backward_compat_defaults() -> Result<()> {
+        let legacy = serde_json::json!({
+            "desktop": true,
+            "seconds": 30,
+            "height": 0,
+            "fps": 60,
+            "rate": 14,
+            "display": 0
+        });
+        let s: Settings = serde_json::from_value(legacy)?;
+        assert_eq!(s.profile, Profile::Standard);
+        assert_eq!(s.low_preset, LowPreset::P720F30);
+        assert!(!s.low_gpu_tip_dismissed);
+        Ok(())
     }
 }

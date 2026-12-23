@@ -128,12 +128,12 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
         Fps => (
             FRAME_RATES.iter().map(|f| format!("{f} FPS")).collect(),
             FRAME_RATES.iter().position(|f| *f == s.fps),
-            498,
+            523,
         ),
         Rate => (
             BITRATES.iter().map(|r| format!("{r} Mbps")).collect(),
             BITRATES.iter().position(|r| *r == s.rate),
-            570,
+            587,
         ),
         Resolution => (
             HEIGHTS
@@ -147,7 +147,17 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
                 })
                 .collect(),
             HEIGHTS.iter().position(|v| *v == s.height),
-            426,
+            459,
+        ),
+        LowPresetMenu => (
+            crate::app::LowPreset::ALL
+                .iter()
+                .map(|p| p.label().to_owned())
+                .collect(),
+            crate::app::LowPreset::ALL
+                .iter()
+                .position(|p| *p == s.low_preset),
+            459,
         ),
         Duration => (
             SECONDS
@@ -161,14 +171,14 @@ fn choices(action: Action, s: &crate::app::Settings) -> Menu {
                     .position(|v| *v == s.seconds)
                     .unwrap_or(SECONDS.len()),
             ),
-            262,
+            319,
         ),
         Monitor => (
             (1..=unsafe { GetSystemMetrics(SM_CMONITORS) }.max(1))
                 .map(|n| format!("Ekran {n}"))
                 .collect(),
             Some(s.display as usize),
-            354,
+            395,
         ),
         Source(i) => {
             let mut options = vec!["Kapalı".to_owned(), "Windows varsayılanı".to_owned()];
@@ -339,16 +349,28 @@ impl View {
                 match a {
                     Quality => {
                         let s = &m.settings;
-                        let resolution = if s.height == 0 {
-                            "Doğal".into()
+                        if s.profile == crate::app::Profile::LowGpu {
+                            menu.choices = crate::app::LowPreset::ALL
+                                .iter()
+                                .map(|p| p.label().to_owned())
+                                .chain(Some("Standart moda geç".into()))
+                                .collect();
+                            menu.current = crate::app::LowPreset::ALL
+                                .iter()
+                                .position(|p| *p == s.low_preset);
                         } else {
-                            format!("{}p", s.height)
-                        };
-                        menu.choices = vec![
-                            format!("Çözünürlük    ·    {resolution}"),
-                            format!("Kare hızı    ·    {} FPS", s.fps),
-                            format!("Bit hızı    ·    {} Mbps", s.rate),
-                        ];
+                            let resolution = if s.height == 0 {
+                                "Doğal".into()
+                            } else {
+                                format!("{}p", s.height)
+                            };
+                            menu.choices = vec![
+                                format!("Çözünürlük    ·    {resolution}"),
+                                format!("Kare hızı    ·    {} FPS", s.fps),
+                                format!("Bit hızı    ·    {} Mbps", s.rate),
+                                "Düşük GPU Modu'na geç".into(),
+                            ];
+                        }
                     }
                     Account => {
                         menu.x = 778;
@@ -527,7 +549,27 @@ impl View {
                     m.extra_game(path)
                 }
             }
-            Fps | Rate | Duration | Resolution | Monitor | Source(_) => {
+            ProfileMode(profile) => {
+                ensure!(
+                    m.elapsed().is_none(),
+                    "Profili değiştirmek için önce tam kaydı bitir."
+                );
+                if m.settings.profile == profile {
+                    return Ok(());
+                }
+                m.settings.profile = profile;
+                restart = true;
+            }
+            EnableLowGpu => {
+                ensure!(
+                    m.elapsed().is_none(),
+                    "Profili değiştirmek için önce tam kaydı bitir."
+                );
+                m.settings.profile = crate::app::Profile::LowGpu;
+                restart = true;
+            }
+            DismissLowGpuHint => return m.dismiss_low_gpu_hint(),
+            Fps | Rate | Duration | Resolution | LowPresetMenu | Monitor | Source(_) => {
                 ensure!(
                     m.elapsed().is_none() || a == Duration,
                     "Görüntü ve ses aygıtlarını değiştirmek için tam kaydı bitir."
@@ -559,6 +601,18 @@ impl View {
                             m.elapsed().is_none(),
                             "Görüntü ayarlarını değiştirmek için tam kaydı bitir."
                         );
+                        if m.settings.profile == crate::app::Profile::LowGpu {
+                            if i < crate::app::LowPreset::ALL.len() {
+                                m.settings.low_preset = crate::app::LowPreset::ALL[i];
+                            } else {
+                                m.settings.profile = crate::app::Profile::Standard;
+                            }
+                            return m.configure(true);
+                        }
+                        if i == 3 {
+                            m.settings.profile = crate::app::Profile::LowGpu;
+                            return m.configure(true);
+                        }
                         let mut sub = choices([Resolution, Fps, Rate][i], &m.settings);
                         sub.x = 240;
                         sub.y = 20;
@@ -611,6 +665,7 @@ impl View {
                     Fps => s.fps = crate::app::FRAME_RATES[i],
                     Rate => s.rate = crate::app::BITRATES[i],
                     Resolution => s.height = crate::app::HEIGHTS[i],
+                    LowPresetMenu => s.low_preset = crate::app::LowPreset::ALL[i],
                     Monitor => s.display = i as u32,
                     Duration => {
                         if i == SECONDS.len() {
@@ -673,15 +728,37 @@ impl View {
         }
     }
 }
+fn sync_timer(h: HWND) {
+    unsafe {
+        let interval = with_view(|v| {
+            let hidden = IsWindowVisible(h) == 0 || IsIconic(h) != 0;
+            if hidden && v.model.settings.profile == crate::app::Profile::LowGpu {
+                1000
+            } else {
+                250
+            }
+        })
+        .unwrap_or(250);
+        SetTimer(h, 1, interval, None);
+    }
+}
 // Keep the right edge fixed while the sidebar slides. Playback owns the full canvas.
 fn animate(h: HWND, step: bool) {
     unsafe {
         let Some((size, moving)) = with_view(|v| {
             let p = &mut v.panel;
+            let low = v.model.settings.profile == crate::app::Profile::LowGpu;
             let target = p.target_cut();
             let old = p.cut;
             if p.full() {
                 p.cut = 0
+            } else if low {
+                p.cut = target;
+                if p.page == Page::Library && p.library.moving() {
+                    p.library.scroll = p.library.target;
+                    p.library.advance(&v.model.recent);
+                    v.hover = None;
+                }
             } else if step {
                 p.cut += (target - old).clamp(-18, 18);
                 if p.page == Page::Library && p.library.moving() {
@@ -697,7 +774,8 @@ fn animate(h: HWND, step: bool) {
             });
             (
                 size,
-                p.cut != target || (!p.full() && p.page == Page::Library && p.library.moving()),
+                !low && (p.cut != target
+                    || (!p.full() && p.page == Page::Library && p.library.moving())),
             )
         }) else {
             return;
@@ -736,11 +814,13 @@ fn invoke(h: HWND, a: Action) {
             Minimize => {
                 with_view(View::background);
                 ShowWindow(h, SW_MINIMIZE);
+                sync_timer(h);
                 return;
             }
             Hide => {
                 with_view(View::background);
                 ShowWindow(h, SW_HIDE);
+                sync_timer(h);
                 return;
             }
             Social(crate::social::Act::Delete(_)) => {
@@ -793,6 +873,7 @@ fn show(h: HWND) {
         ShowWindow(h, SW_RESTORE);
         ShowWindow(h, SW_SHOW);
         SetForegroundWindow(h);
+        sync_timer(h);
         animate(h, false);
         InvalidateRect(h, null(), 0);
     }
@@ -859,8 +940,10 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESU
         match msg {
             WM_SIZE if w == SIZE_MINIMIZED as usize => {
                 with_view(View::background);
+                sync_timer(h);
             }
             WM_SHOWWINDOW if w != 0 => {
+                sync_timer(h);
                 with_view(|v| {
                     if v.panel.page == Page::Library {
                         v.panel.library.update(&v.model.recent);
@@ -868,6 +951,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESU
                 });
             }
             WM_SIZE if w == SIZE_RESTORED as usize => {
+                sync_timer(h);
                 with_view(|v| {
                     if v.panel.page == Page::Library && v.hits.is_empty() {
                         v.panel.library.update(&v.model.recent);
@@ -1230,8 +1314,10 @@ pub fn run() -> Result<()> {
             })
         });
         tray(hwnd, icon, NIM_ADD, "Rewin", "");
-        SetTimer(hwnd, 1, 250, None);
-        if !std::env::args().any(|x| x == "--tray") {
+        if std::env::args().any(|x| x == "--tray") {
+            sync_timer(hwnd);
+        } else {
+            SetTimer(hwnd, 1, 250, None);
             show(hwnd);
         }
         let mut message = MSG::default();

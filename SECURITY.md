@@ -22,10 +22,11 @@ Instead, report vulnerabilities privately via **GitHub Security Advisories** (if
 
 | Version | Status |
 | --- | --- |
-| `0.9.0-beta` | Current public beta (unsigned installer) |
+| `0.9.1-beta` | Current public beta (unsigned installer) |
+| `0.9.0-beta` | Previous beta release (unsigned installer) |
 
 Always verify downloaded installers against `SHA256SUMS.txt` attached to the official release:
 
 ```powershell
-Get-FileHash .\Rewin-0.9.0-Windows-x64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Rewin-0.9.1-Windows-x64-Setup.exe -Algorithm SHA256
 ```
